@@ -355,8 +355,8 @@ public class MainViewModel : Observable
             WeatherIcon = icon;
             WeatherTemp = WeatherService.Fmt(w.Temp) + "°";
             WeatherDesc = text;
-            WeatherMeta = $"濕度 {w.Humidity}%" + (w.RainChance is { } rc ? $" · 降雨 {rc}%" : "") + $" · 體感 {WeatherService.Fmt(w.Feels)}°";
-            WeatherRange = $"最高 {WeatherService.Fmt(w.High)}° · 最低 {WeatherService.Fmt(w.Low)}° · 風速 {w.Wind:0} km/h";
+            WeatherMeta = $"濕度 {w.Humidity}%" + (w.RainChance is { } rc ? $" · 降雨 {rc}%" : "");
+            WeatherRange = $"最高 {WeatherService.Fmt(w.High)}° · 最低 {WeatherService.Fmt(w.Low)}° · 體感 {WeatherService.Fmt(w.Feels)}°";
             Forecast.Clear();
             foreach (var d in w.Days) Forecast.Add(d);
             _weatherTimer.Interval = TimeSpan.FromMinutes(15);
