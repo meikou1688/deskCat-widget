@@ -479,8 +479,8 @@
 
         <!-- 飯糰待在面板上緣，腳踩在邊上 -->
         <Grid x:Name="StaticCat" Visibility="{Binding Settings.TopCat, Converter={StaticResource BoolVis}}">
-            <local:CatMascot Mood="{Binding CatMood}" Width="112" Height="98" HorizontalAlignment="Left" VerticalAlignment="Top"
-                             Margin="30,33,0,0" ToolTip="我是飯糰，有通知時我會告訴你喵。" />
+            <local:CatMascot Mood="{Binding CatMood}" Width="112" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Margin="30,5,0,0" ToolTip="我是飯糰，有通知時我會告訴你喵。" />
         </Grid>
 
         <!-- 對話泡泡：貓頭右邊、面板上緣上方 8px -->

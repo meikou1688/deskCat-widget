@@ -9,19 +9,32 @@ import json, os, shutil, subprocess, sys
 
 src = sys.argv[1]
 dst = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Assets", "cat")
-KEEP = {"crouch"}   # 面板上緣那隻貓平常用的姿勢
+KEEP = set()
 SCALE = 0.5
 
 m = json.load(open(os.path.join(src, "sprites.json"), encoding="utf-8"))
 used = {f for a in m["actions"].values() for f in a["frames"]} | set(m.get("expressions", {}).values()) | KEEP
-used |= set(m.get("top", {}).get("frames", []))
+top = m.get("top", {})
+for key in ("frames", "blink", "tail"):
+    used |= set(top.get(key, []))
 m["sprites"] = {k: v for k, v in m["sprites"].items() if k in used}
 
 shutil.rmtree(dst, ignore_errors=True)
 os.makedirs(dst)
 for name, s in list(m["sprites"].items()) + list(m.get("props", {}).items()):
     w, h = round(s["width"] * SCALE), round(s["height"] * SCALE)
-    subprocess.run(["convert", os.path.join(src, s["file"]), "-filter", "Lanczos", "-resize", f"{w}x{h}!",
+    # facing 只接受 1 或 -1；正面的圖當作 1
+    if s.get("facing") not in (1, -1):
+        s["facing"] = 1
+    # 這幾張去背後邊緣留有一圈深色殘影，把透明邊界往內收一點
+    # 做法：把不透明的範圍往內縮幾個像素當遮罩，再和原本的透明度相乘
+    fringe = []
+    if name.startswith("top_"):
+        fringe = ["(", "-clone", "0", "-alpha", "extract", ")",
+                  "(", "-clone", "1", "-threshold", "60%", "-morphology", "Erode", "Disk:5", "-blur", "0x1", ")",
+                  "(", "-clone", "1,2", "-compose", "Multiply", "-composite", ")",
+                  "-delete", "1,2", "-alpha", "off", "-compose", "CopyOpacity", "-composite"]
+    subprocess.run(["convert", os.path.join(src, s["file"]), *fringe, "-filter", "Lanczos", "-resize", f"{w}x{h}!",
                     "-strip", "-define", "png:compression-level=9", os.path.join(dst, s["file"])], check=True)
     s["width"], s["height"] = w, h
     for k in ("anchorX", "anchorY"):

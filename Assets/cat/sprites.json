@@ -1,13 +1,6 @@
 {
  "name": "飯糰",
  "sprites": {
-  "crouch": {
-   "file": "crouch.png",
-   "width": 248,
-   "height": 242,
-   "facing": 1,
-   "size": 60
-  },
   "loaf": {
    "file": "loaf.png",
    "width": 242,
@@ -323,6 +316,60 @@
    "size": 56,
    "anchorX": 181.0,
    "anchorY": 334.0
+  },
+  "top_1": {
+   "file": "top_1.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
+  },
+  "top_2": {
+   "file": "top_2.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
+  },
+  "top_3": {
+   "file": "top_3.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
+  },
+  "top_4": {
+   "file": "top_4.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
+  },
+  "top_5": {
+   "file": "top_5.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
+  },
+  "top_6": {
+   "file": "top_6.png",
+   "width": 236,
+   "height": 278,
+   "size": 60,
+   "facing": 1,
+   "anchorX": 117.5,
+   "anchorY": 274.5
   }
  },
  "actions": {
@@ -447,5 +494,40 @@
   "sleep": "sleep"
  },
  "icon": "icon.png",
- "note": "所有動作都已換成逐格圖，只有 Sleep 仍是單張（用 breathe 呼吸）、ClimbRest 用單張 loaf。jump_1 是蹲下蓄力（Land），jump_2 起跳、jump_3 騰空、jump_4 落地。同一動作的各格畫布大小相同並已對齊；size 是畫布高度對應的顯示高度，已調成各動作的貓看起來一樣大。逐格圖由畫面擷取後放大 2 倍，實際細節約為檔案尺寸的一半。"
+ "note": "所有動作都已換成逐格圖，只有 Sleep 仍是單張（用 breathe 呼吸）、ClimbRest 用單張 loaf。jump_1 是蹲下蓄力（Land），jump_2 起跳、jump_3 騰空、jump_4 落地。同一動作的各格畫布大小相同並已對齊；size 是畫布高度對應的顯示高度，已調成各動作的貓看起來一樣大。逐格圖由畫面擷取後放大 2 倍，實際細節約為檔案尺寸的一半。",
+ "top": {
+  "frames": [
+   "top_1",
+   "top_2",
+   "top_3"
+  ],
+  "blink": [
+   "top_1",
+   "top_2",
+   "top_3",
+   "top_2"
+  ],
+  "tail": [
+   "top_1",
+   "top_4",
+   "top_5",
+   "top_4",
+   "top_1",
+   "top_6"
+  ],
+  "note": "六格畫布相同、身體完全對齊。top_1 睜眼、top_2 半閉、top_3 閉眼；top_4、top_5 尾巴往左擺，top_6 往右擺（眼睛睜開）。建議平常顯示 top_1，每隔幾秒播一次 blink，偶爾播一次 tail，每格約 120 到 160 毫秒。"
+ },
+ "props": {
+  "tree": {
+   "file": "tree.png",
+   "width": 330,
+   "height": 1003,
+   "size": 113,
+   "anchorX": 166.0,
+   "anchorY": 1003.0,
+   "postWidthPx": 181,
+   "note": "單柱貓抓柱。anchorX 是柱子中心線。頂端平台只是裝飾，右側掛著飯糰吊飾。",
+   "facing": 1
+  }
+ }
 }

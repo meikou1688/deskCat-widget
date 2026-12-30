@@ -11,7 +11,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <local:CatMascot Mood="{Binding CatMood}" Width="100" Height="83" VerticalAlignment="Bottom" />
+        <local:CatMascot Mood="{Binding CatMood}" Width="100" Height="112" VerticalAlignment="Bottom" />
         <Border Grid.Column="1" Width="230" Margin="8,0,0,34" VerticalAlignment="Bottom" Background="{StaticResource BubbleBg}"
                 CornerRadius="18,18,18,4" Padding="14,10,14,12">
             <Border.Effect>

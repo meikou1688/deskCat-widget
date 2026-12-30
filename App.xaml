@@ -32,7 +32,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="local:CatMascot">
-                        <Image x:Name="img" Source="/Assets/cat/crouch.png" Stretch="Uniform" VerticalAlignment="Bottom"
+                        <Image x:Name="img" Source="/Assets/cat/top_1.png" Stretch="Uniform" VerticalAlignment="Bottom"
                                RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,1">
                             <Image.RenderTransform>
                                 <ScaleTransform x:Name="breath" />
