@@ -26,9 +26,10 @@ public sealed class PetBrain
     /// <param name="DiscX">圓盤可趴範圍的中心在貓站立位置右邊多遠。</param>
     /// <param name="Step">攀爬時每蹬一步身體上升多少（由攀爬圖收腿與伸腿的差距量出）。</param>
     /// <param name="Reach">攀爬圖從腳底到前爪的高度，用來決定爬到多高時前爪剛好搭上圓盤。</param>
-    public readonly record struct TreeSpec(double PoleX, double SurfaceY, double DiscX, double Step, double Reach);
+    /// <param name="DiscLeft">圓盤左緣在貓站立位置右邊多遠（負值表示在左邊）。</param>
+    public readonly record struct TreeSpec(double PoleX, double SurfaceY, double DiscX, double Step, double Reach, double DiscLeft);
 
-    public static TreeSpec Tree { get; set; } = new(18, 100, 18, 6.6, 62);
+    public static TreeSpec Tree { get; set; } = new(18, 100, 40, 6.6, 62, 12);
 
     /// <summary>腳底要爬到多高才換成翻上圓盤的動作。</summary>
     // 取整數步，腳才不會在最後一步滑動；前爪因此會剛好搭在圓盤上緣或略高一點
@@ -36,9 +37,9 @@ public sealed class PetBrain
 
     /// <summary>爬跳台時，貓加上跳台在落腳點上方、左右各需要多少空間（給版面判斷哪裡放得下）。</summary>
     public static (double Up, double Left, double Right) TreeClearance(double discHalfWidth) =>
-        (Math.Max(Tree.SurfaceY + 50, ClimbTop + 92), 32, Tree.DiscX + Math.Max(discHalfWidth, 32));
+        (Math.Max(Tree.SurfaceY + 50, ClimbTop + 92), 34, Tree.DiscX + Math.Max(discHalfWidth, 32) + 4);
 
-    private const double ClimbHalfStep = 0.5, ClimbReady = 0.35, ClimbMount = 0.5, ClimbRest = 3.6, ClimbJump = 0.6, ClimbLand = 0.5;
+    private const double ClimbHalfStep = 0.5, ClimbReady = 0.35, ClimbMount = 0.75, ClimbRest = 3.6, ClimbCrouch = 0.3, ClimbJump = 0.5, ClimbLand = 0.5;
 
     /// <summary>測試用：依序強制做這些動作，並縮短睡覺和趴著的時間。</summary>
     public Queue<PetAction> Script { get; } = new();
@@ -238,11 +239,17 @@ public sealed class PetBrain
                 _climb = g.SurfaceY; _climbDx = g.DiscX;
                 if (_t >= (Looping ? 1.6 : ClimbRest)) { _climbPhase = 4; _t = 0; _facing = -1; }
                 break;
-            case 4:   // 往左下跳回原本站的位置
+            case 4:   // 先走到圓盤左緣壓低身體，再往左下跳回原本站的位置
             {
-                double k = Math.Clamp(_t / ClimbJump, 0, 1);
-                _climbDx = g.DiscX * (1 - k);
-                _climb = g.SurfaceY * (1 - k * k) + 10 * Math.Sin(k * Math.PI) * (1 - k);
+                double edge = g.DiscLeft + 24;
+                if (_t < ClimbCrouch)
+                {
+                    _climbDx = edge; _climb = g.SurfaceY;
+                    break;
+                }
+                double k = Math.Clamp((_t - ClimbCrouch) / ClimbJump, 0, 1);
+                _climbDx = edge * (1 - k);
+                _climb = g.SurfaceY * (1 - k * k) + 8 * Math.Sin(k * Math.PI) * (1 - k);
                 _moving = true;
                 if (k >= 1) { _climb = 0; _climbDx = 0; _climbPhase = 5; _t = 0; }
                 break;

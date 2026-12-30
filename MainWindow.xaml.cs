@@ -144,6 +144,33 @@ public partial class MainWindow : Window
     }
 
     private void TestMeow_Click(object sender, RoutedEventArgs e) => _pet.TestMeow();
+
+    /// <summary>讓使用者選自己的喵叫聲檔。檔案會複製到設定資料夾，原檔之後搬走或刪掉也沒關係。</summary>
+    private void PickMeow_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Title = "選擇喵叫聲", Filter = "音訊檔|*.mp3;*.wav;*.m4a;*.wma;*.aac|所有檔案|*.*" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            Directory.CreateDirectory(SettingsStore.Dir);
+            string target = Path.Combine(SettingsStore.Dir, "meow" + Path.GetExtension(dlg.FileName).ToLowerInvariant());
+            _vm.Settings.MeowFile = null;   // 先放開舊檔
+            File.Copy(dlg.FileName, target, true);
+            _vm.Settings.MeowFile = target;
+            _pet.TestMeow();
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            MessageBox.Show(this, "無法使用這個檔案：" + ex.Message, "喵叫聲", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ResetMeow_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Settings.MeowFile = null;
+        _pet.TestMeow();
+    }
     private void BubbleOk_Click(object sender, RoutedEventArgs e) => _vm.DismissBubble();
     private void BubbleSnooze_Click(object sender, RoutedEventArgs e) => _vm.SnoozeBubble();
 

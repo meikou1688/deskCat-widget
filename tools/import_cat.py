@@ -37,7 +37,7 @@ for name, s in list(m["sprites"].items()) + list(m.get("props", {}).items()):
     subprocess.run(["convert", os.path.join(src, s["file"]), *fringe, "-filter", "Lanczos", "-resize", f"{w}x{h}!",
                     "-strip", "-define", "png:compression-level=9", os.path.join(dst, s["file"])], check=True)
     s["width"], s["height"] = w, h
-    for k in ("anchorX", "anchorY", "poleLeft", "poleRight", "surfaceY", "discLeft", "discRight"):
+    for k in ("anchorX", "anchorY", "poleLeft", "poleRight", "surfaceY", "discLeft", "discRight", "pawX", "pawY"):
         if k in s:
             s[k] = round(s[k] * SCALE, 1)
 
@@ -87,6 +87,41 @@ if tree:
     top = min(y for y in rows if rows[y][1] - rows[y][0] >= widest * 0.92)   # 圓盤最寬處的上緣
     tree.setdefault("surfaceY", top)
     tree.setdefault("discLeft", rows[top][0]); tree.setdefault("discRight", rows[top][1])
+    # ---- 重新組裝跳台 ----
+    # 原圖是 T 形：圓盤往柱子左邊伸出一大截，貓沿著柱子爬到圓盤下方會被擋住，只能穿過去。
+    # 所以把圓盤往右移到「左緣對齊柱子左緣」，貓沿柱子一路爬到頂，前爪就能直接搭上圓盤。
+    # 另外原圖只比伸長身體的貓高一點，根本沒有可以爬的距離，所以把柱子接長。
+    TARGET = 150.0                                  # 圓盤頂面離地的高度（坐姿貓高 62）
+    path = os.path.join(dst, tree["file"])
+    W, H = tree["width"], tree["height"]
+    pole_w = tree["poleRight"] - tree["poleLeft"]
+    ys = sorted(rows)
+    disc_end = next(y for y in ys if y > tree["surfaceY"] + 5 and rows[y][1] - rows[y][0] <= pole_w + 8)
+    base_start = next(y for y in ys if y > H * 0.6 and rows[y][1] - rows[y][0] > pole_w + 8)   # 底座從這裡開始變寬
+    unit = tree["size"] / H                          # 每像素是幾個單位
+    extra = max(0, round((TARGET - (H - tree["surfaceY"]) * unit) / unit))
+    shift = round(tree["poleLeft"] - tree["discLeft"])
+    pole_h = base_start - disc_end
+    reps = extra // pole_h + 1
+    newW, newH = W + shift, H + extra
+    cmd = ["convert", "-size", f"{newW}x{newH}", "xc:none"]
+    y = disc_end
+    for i in range(reps + 1):                        # 柱子：原本的一段，再往下接上重複的片段
+        h = pole_h if i < reps else extra - pole_h * (reps - 1) if reps > 1 else extra
+        if i == 0: h = pole_h
+        elif i == reps: h = extra - pole_h * (reps - 1)
+        else: h = pole_h
+        if h <= 0: continue
+        cmd += ["(", path, "-crop", f"{W}x{h}+0+{disc_end}", "+repage", ")", "-geometry", f"+0+{y}", "-composite"]
+        y += h
+    cmd += ["(", path, "-crop", f"{W}x{H - base_start}+0+{base_start}", "+repage", ")", "-geometry", f"+0+{y}", "-composite"]
+    cmd += ["(", path, "-crop", f"{W}x{disc_end}+0+0", "+repage", ")", "-geometry", f"+{shift}+0", "-composite"]
+    tmp = path + ".tmp.png"
+    subprocess.run(cmd + ["-strip", "-define", "png:compression-level=9", tmp], check=True)
+    os.replace(tmp, path)
+    tree.update(width=newW, height=newH, size=round(newH * unit, 2), anchorY=newH,
+                discLeft=tree["discLeft"] + shift, discRight=tree["discRight"] + shift)
+
 print("climb:", m.get("climb"), "tree:", {k: tree[k] for k in ("poleLeft", "poleRight", "surfaceY", "discLeft", "discRight")} if tree else None)
 
 json.dump(m, open(os.path.join(dst, "sprites.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

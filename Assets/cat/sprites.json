@@ -412,6 +412,60 @@
    "anchorX": 117.5,
    "anchorY": 274.5,
    "footGap": 3.5
+  },
+  "mount_1": {
+   "file": "mount_1.png",
+   "width": 254,
+   "height": 512,
+   "size": 82.8,
+   "facing": 1,
+   "anchorX": 127.0,
+   "anchorY": 510.5,
+   "pawX": 250.0,
+   "pawY": 169.5,
+   "footGap": -0.5
+  },
+  "mount_2": {
+   "file": "mount_2.png",
+   "width": 400,
+   "height": 416,
+   "size": 67.3,
+   "facing": 1,
+   "anchorX": 200.0,
+   "anchorY": 414.5,
+   "pawX": 396.0,
+   "pawY": 205.5,
+   "footGap": -0.5
+  },
+  "mount_3": {
+   "file": "mount_3.png",
+   "width": 338,
+   "height": 298,
+   "size": 48.3,
+   "facing": 1,
+   "anchorX": 169.0,
+   "anchorY": 297.0,
+   "footGap": 0.0
+  },
+  "jumpdown_1": {
+   "file": "jumpdown_1.png",
+   "width": 424,
+   "height": 380,
+   "size": 61.5,
+   "facing": 1,
+   "anchorX": 212.0,
+   "anchorY": 378.5,
+   "footGap": -0.5
+  },
+  "jumpdown_2": {
+   "file": "jumpdown_2.png",
+   "width": 369,
+   "height": 540,
+   "size": 87.4,
+   "facing": 1,
+   "anchorX": 184.5,
+   "anchorY": 538.5,
+   "footGap": -0.5
   }
  },
  "actions": {
@@ -527,6 +581,23 @@
    ],
    "fps": 0.35,
    "breathe": 0.025
+  },
+  "Mount": {
+   "frames": [
+    "mount_1",
+    "mount_2",
+    "mount_3"
+   ],
+   "fps": 5,
+   "loop": "once"
+  },
+  "JumpDown": {
+   "frames": [
+    "jumpdown_1",
+    "jumpdown_2"
+   ],
+   "fps": 5,
+   "loop": "once"
   }
  },
  "expressions": {
@@ -562,20 +633,21 @@
  "props": {
   "tree": {
    "file": "tree.png",
-   "width": 696,
-   "height": 954,
-   "size": 100,
+   "width": 982,
+   "height": 1439,
+   "size": 150.84,
    "anchorX": 349.0,
-   "anchorY": 954.5,
+   "anchorY": 1439,
    "poleLeft": 299.5,
    "poleRight": 398.5,
    "surfaceY": 8.0,
-   "discLeft": 14.0,
-   "discRight": 683.0,
+   "discLeft": 300.0,
+   "discRight": 969.0,
    "note": "T 形貓抓柱，側面平視。surfaceY 已往下加 10 像素，讓貓肚子稍微陷進絨毛。座標都是這張圖的像素。",
    "facing": 1
   }
  },
+ "transitionNote": "mount 與 jumpdown 各格是貼齊外框的獨立圖，畫布大小不同，size 已換算成同一隻貓的大小（每單位約 12.35 像素）。全部面向右，往左跳請水平翻轉。mount_1、mount_2 的 pawX、pawY 是前爪底緣的像素座標，請把這一點對到圓盤左緣的頂面；mount_3 和 jumpdown_1 的錨點是底邊中央，放在圓盤頂面上；jumpdown_2 是騰空格，自由擺放。",
  "climb": {
   "contactX": 200,
   "step": 136,

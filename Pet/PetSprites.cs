@@ -20,6 +20,9 @@ public sealed class SpritePainter
         public double? AnchorY { get; set; }
         /// <summary>畫出來的高度（小工具的邏輯單位）。</summary>
         public double Size { get; set; } = 64;
+        /// <summary>翻上圓盤的圖專用（像素）：前爪底緣的位置，播放時對到圓盤左緣的頂面。</summary>
+        public double? PawX { get; set; }
+        public double? PawY { get; set; }
         /// <summary>腳底（圖裡看得到的最低點）比錨點高多少像素。跳躍圖的畫布含騰空高度時會大於 0。</summary>
         public double FootGap { get; set; }
         /// <summary>貓跳台專用（像素）：柱子左右邊緣、圓盤頂面的高度（從圖頂算起）與可趴範圍。</summary>
@@ -116,7 +119,8 @@ public sealed class SpritePainter
             double step = (_m.Climb?.Step ?? cat.Height * 0.075) * cs;
             double reach = (_m.Climb?.Reach ?? cat.Height * 0.7) * cs;
             double poleX = contact - poleLeft - 1.5;   // 後腳壓進柱子一點點，看起來才是抓著
-            return new PetBrain.TreeSpec(poleX, surface, poleX + discCenter, step, reach);
+            double discLeft = ((t.DiscLeft ?? 0) - ax) * ts;
+            return new PetBrain.TreeSpec(poleX, surface, poleX + discCenter, step, reach, poleX + discLeft);
         }
     }
 
@@ -140,12 +144,13 @@ public sealed class SpritePainter
         string key = p.Action switch
         {
             PetAction.Jump => air ? "Jump" : "Land",
-            PetAction.Climb => p.Phase switch { 0 => "Idle", 1 => "Climb", 2 => "Mount", 3 => "ClimbRest", 4 => "Jump", _ => "Land" },
+            PetAction.Climb => p.Phase switch { 0 => "Idle", 1 => "Climb", 2 => "Mount", 3 => "ClimbRest", 4 => "JumpDown", _ => "Land" },
             _ => p.Action.ToString(),
         };
         if (!_m.Actions.TryGetValue(key, out var anim) || anim.Frames.Length == 0)
         {
             if (key == "Mount" && _m.Actions.TryGetValue("ClimbRest", out var rest)) anim = rest;
+            else if (key == "JumpDown" && _m.Actions.TryGetValue("Jump", out var jump)) anim = jump;
             else if (key == "ClimbRest" && _m.Actions.TryGetValue("Climb", out var cl)) anim = cl;
             else anim = _m.Actions["Idle"];
         }
@@ -192,8 +197,38 @@ public sealed class SpritePainter
         _cur = name;
         double k = Math.Clamp((now - _switchedAt) / FadeSeconds, 0, 1);
         var sprite = _m.Sprites[name];
-        // 從圓盤跳下時，位置由程式決定，所以要扣掉跳躍圖自己畫的騰空高度
-        if (climbing && p.Phase == 4) lift -= sprite.FootGap * (sprite.Size / sprite.Height);
+        if (climbing && key == "Mount" && anim.Frames.Length > 1)
+        {
+            // 翻上圓盤：每一格都依圖裡量到的位置擺放，前爪對準圓盤左緣的頂面，最後一格四腳站在頂面上
+            var g = PetBrain.Tree;
+            int i = Math.Min(anim.Frames.Length - 1, (int)(p.Time / 0.75 * anim.Frames.Length));
+            name = anim.Frames[i];
+            sprite = _m.Sprites[name];
+            double sc = sprite.Size / sprite.Height;
+            double ax = sprite.AnchorX ?? sprite.Width / 2, ay = sprite.AnchorY ?? sprite.Height;
+            double along = anim.Frames.Length > 1 ? (double)i / (anim.Frames.Length - 1) : 1;
+            if (sprite.PawX is double px && sprite.PawY is double py)
+            {
+                dx = g.DiscLeft + 3 + along * 26 - (px - ax) * sc;    // 前爪從圓盤邊緣逐格往裡面搭
+                lift = g.SurfaceY - (ay - py) * sc;
+            }
+            else
+            {
+                dx = g.DiscLeft + 26;
+                lift = g.SurfaceY;
+            }
+        }
+        else if (climbing && p.Phase == 4)
+        {
+            if (key == "JumpDown" && anim.Frames.Length > 1)
+            {
+                // 第一格在圓盤邊緣壓低身體，之後的格是撲出去的姿勢
+                name = anim.Frames[p.Moving ? Math.Min(anim.Frames.Length - 1, 1 + (int)(p.Time * 2)) : 0];
+                sprite = _m.Sprites[name];
+            }
+            // 位置由程式決定，所以要扣掉圖片自己畫的騰空高度
+            lift -= sprite.FootGap * (sprite.Size / sprite.Height);
+        }
         int flip = face * (sprite.Facing >= 0 ? 1 : -1);
         _lastFlip = flip;
 

@@ -19,6 +19,7 @@ public static class AppInfo
     {
         new("0.4.1", "2026-12-30", new[]
         {
+            "喵叫聲換成真貓的錄音，也可以在設定換成自己的叫聲檔（mp3 或 wav）。",
             "修正飯糰爬麻繩柱的動作：依圖片實際的爪子、腳和圓盤位置對位，爬的時候一步一格、腳不再滑動，爬上去後確實趴在圓盤上，休息完直接跳回地面。",
             "麻繩柱換成圓盤夠寬、趴得下的款式，並改立在面板上緣等上方有足夠空間的位置，不會蓋住文字和數字。",
         }),
@@ -60,6 +61,7 @@ public static class AppInfo
 
     public static ThirdParty[] ThirdParties { get; } =
     {
+        new("內建喵叫聲（Cat Purr & Meow，Kerzoven）", "CC0", "真貓錄音，來自 opengameart.org/content/cat-purr-meow；經過剪輯、降噪與調高音調"),
         new("LibreHardwareMonitorLib 0.9.6", "MPL-2.0",
             "硬體感測。原始碼：github.com/LibreHardwareMonitor/LibreHardwareMonitor（未修改）"),
         new("RAMSPDToolkit-NDD、DiskInfoToolkit、BlackSharp.Core", "MPL-2.0", "LibreHardwareMonitorLib 的相依元件（未修改）"),

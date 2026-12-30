@@ -113,6 +113,10 @@ public class AppSettings : Observable
     private bool _petEnabled = true, _petDesktop, _petSound = true;
     private double _petVolume = 0.4;
     private bool _topCat = true;
+    private string? _meowFile;
+
+    /// <summary>自己選的喵叫聲檔（已複製到設定資料夾）。沒有選就用內建的叫聲。</summary>
+    public string? MeowFile { get => _meowFile; set => Set(ref _meowFile, value); }
 
     /// <summary>時間上方那隻固定的飯糰是否顯示。牠負責用對話泡泡告知通知。</summary>
     public bool TopCat { get => _topCat; set => Set(ref _topCat, value); }

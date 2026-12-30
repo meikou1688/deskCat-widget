@@ -130,7 +130,7 @@ internal sealed class WpfCanvas : ICanvas
 /// <summary>畫出貓目前姿勢的元件。</summary>
 internal sealed class PetView : FrameworkElement
 {
-    public const double W = 260, H = 300, OriginX = 110, OriginY = 215;
+    public const double W = 290, H = 310, OriginX = 100, OriginY = 268;
 
     public PetPose Pose { get; set; }
 
@@ -407,6 +407,8 @@ public sealed class PetHost
 
     // ───────── 喵叫聲 ─────────
 
+    private System.Windows.Media.MediaPlayer? _media;
+
     private void PlayMeow()
     {
         var s = _vm.Settings;
@@ -416,6 +418,17 @@ public sealed class PetHost
         _lastMeow = DateTime.Now;
         try
         {
+            // 自己選的叫聲優先。它是一般的音訊檔（mp3、wav 等），交給系統的播放元件
+            if (s.MeowFile is { Length: > 0 } custom && File.Exists(custom))
+            {
+                _media ??= new System.Windows.Media.MediaPlayer();
+                _media.Open(new Uri(custom));
+                _media.Volume = s.PetVolume * s.PetVolume;
+                _media.Position = TimeSpan.Zero;
+                _media.Play();
+                return;
+            }
+
             _meowIndex = (_meowIndex + 1) % _meows.Length;
             var wav = _meows[_meowIndex] ??= LoadWav($"Assets/meow{_meowIndex + 1}.wav");
             if (wav == null) return;
@@ -443,12 +456,20 @@ public sealed class PetHost
         return ms.ToArray();
     }
 
-    /// <summary>依音量縮小 16 位元 PCM 的振幅。檔頭固定 44 個位元組（聲音是我們自己產生的）。</summary>
+    /// <summary>依音量縮小 16 位元 PCM 的振幅。先找到 WAV 檔裡的 data 區塊，只改聲音資料、不動檔頭。</summary>
     private static byte[] Scale(byte[] wav, double volume)
     {
         var copy = (byte[])wav.Clone();
+        int start = 44;
+        for (int i = 12; i + 8 <= copy.Length;)
+        {
+            int size = BitConverter.ToInt32(copy, i + 4);
+            if (copy[i] == 'd' && copy[i + 1] == 'a' && copy[i + 2] == 't' && copy[i + 3] == 'a') { start = i + 8; break; }
+            if (size < 0) break;
+            i += 8 + size + (size & 1);
+        }
         double gain = volume * volume;   // 聽覺上比較接近線性
-        for (int i = 44; i + 1 < copy.Length; i += 2)
+        for (int i = start; i + 1 < copy.Length; i += 2)
         {
             short v = (short)(copy[i] | (copy[i + 1] << 8));
             v = (short)(v * gain);
