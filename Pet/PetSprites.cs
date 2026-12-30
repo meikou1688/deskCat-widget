@@ -111,10 +111,12 @@ public sealed class SpritePainter
         double bob = -Math.Abs(Math.Sin(phase)) * anim.Bob;
         double rock = Math.Sin(phase) * anim.Rock;
         double breathe = 1 + Math.Sin(p.Time * 2) * anim.Breathe;
-        if (air) rock += -8 * Math.Cos(Math.Clamp(p.Time / 0.6, 0, 1) * Math.PI);   // 起跳抬頭、落下低頭
+        if (air && anim.Frames.Length == 1) rock += -8 * Math.Cos(Math.Clamp(p.Time / 0.6, 0, 1) * Math.PI);   // 起跳抬頭、落下低頭
 
         if (p.Action == PetAction.Climb) PetRenderer.Tree(c, p.Lift);
         double lift = p.Action == PetAction.Climb ? 0 : p.Lift;
+        // 逐格的跳躍圖本身已經畫出騰空的高度，程式的跳躍高度就只加一點點
+        if (p.Action == PetAction.Jump && anim.Frames.Length > 1) lift *= 0.3;
         double dx = p.Action == PetAction.Climb ? -6 : 0;
 
         // 只有換動作時才淡入淡出；同一個動作裡的逐格畫格直接切換，否則會有殘影

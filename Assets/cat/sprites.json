@@ -1,194 +1,347 @@
 {
  "name": "飯糰",
  "sprites": {
-  "sit": {
-   "file": "sit.png",
-   "width": 415,
-   "height": 498,
-   "facing": 1,
-   "size": 62
-  },
-  "sit34": {
-   "file": "sit34.png",
-   "width": 488,
-   "height": 501,
-   "facing": -1,
-   "size": 62
-  },
-  "sit_side": {
-   "file": "sit_side.png",
-   "width": 463,
-   "height": 502,
-   "facing": -1,
-   "size": 62
-  },
-  "sit_back": {
-   "file": "sit_back.png",
-   "width": 349,
-   "height": 504,
-   "facing": 1,
-   "size": 63
-  },
-  "sit_back34": {
-   "file": "sit_back34.png",
-   "width": 445,
-   "height": 500,
-   "facing": 1,
-   "size": 62
-  },
-  "meow": {
-   "file": "meow.png",
-   "width": 462,
-   "height": 511,
-   "facing": 1,
-   "size": 64
-  },
-  "walk": {
-   "file": "walk.png",
-   "width": 521,
-   "height": 464,
-   "facing": 1,
-   "size": 58
-  },
-  "jump": {
-   "file": "jump.png",
-   "width": 475,
-   "height": 446,
-   "facing": 1,
-   "size": 56
-  },
-  "jump_reach": {
-   "file": "jump_reach.png",
-   "width": 457,
-   "height": 458,
-   "facing": 1,
-   "size": 57
-  },
   "crouch": {
    "file": "crouch.png",
-   "width": 495,
-   "height": 485,
+   "width": 248,
+   "height": 242,
    "facing": 1,
    "size": 60
   },
-  "stretch": {
-   "file": "stretch.png",
-   "width": 528,
-   "height": 448,
-   "facing": 1,
-   "size": 56
-  },
-  "groom": {
-   "file": "groom.png",
-   "width": 429,
-   "height": 452,
-   "facing": 1,
-   "size": 56
-  },
   "loaf": {
    "file": "loaf.png",
-   "width": 484,
-   "height": 351,
+   "width": 242,
+   "height": 176,
    "facing": 1,
    "size": 44
   },
-  "roll": {
-   "file": "roll.png",
-   "width": 591,
-   "height": 402,
-   "facing": -1,
-   "size": 50
-  },
   "sleep": {
    "file": "sleep.png",
-   "width": 490,
-   "height": 360,
+   "width": 245,
+   "height": 180,
    "facing": -1,
    "size": 45
   },
   "startled": {
    "file": "startled.png",
-   "width": 505,
-   "height": 490,
+   "width": 252,
+   "height": 245,
    "facing": -1,
    "size": 61
   },
   "beg": {
    "file": "beg.png",
-   "width": 404,
-   "height": 506,
+   "width": 202,
+   "height": 253,
    "facing": 1,
    "size": 63
   },
-  "eat": {
-   "file": "eat.png",
-   "width": 439,
-   "height": 492,
-   "facing": 1,
-   "size": 61
-  },
   "walk_1": {
    "file": "walk_1.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
   },
   "walk_2": {
    "file": "walk_2.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
   },
   "walk_3": {
    "file": "walk_3.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
   },
   "walk_4": {
    "file": "walk_4.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
   },
   "walk_5": {
    "file": "walk_5.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
   },
   "walk_6": {
    "file": "walk_6.png",
-   "width": 454,
-   "height": 411,
+   "width": 227,
+   "height": 206,
    "facing": 1,
    "size": 58,
-   "anchorX": 227,
-   "anchorY": 409
+   "anchorX": 113.5,
+   "anchorY": 204.5
+  },
+  "climb_1": {
+   "file": "climb_1.png",
+   "width": 240,
+   "height": 558,
+   "facing": 1,
+   "size": 90,
+   "anchorX": 120.0,
+   "anchorY": 557.0
+  },
+  "climb_2": {
+   "file": "climb_2.png",
+   "width": 240,
+   "height": 558,
+   "facing": 1,
+   "size": 90,
+   "anchorX": 120.0,
+   "anchorY": 557.0
+  },
+  "climb_3": {
+   "file": "climb_3.png",
+   "width": 240,
+   "height": 558,
+   "facing": 1,
+   "size": 90,
+   "anchorX": 120.0,
+   "anchorY": 557.0
+  },
+  "climb_4": {
+   "file": "climb_4.png",
+   "width": 240,
+   "height": 558,
+   "facing": 1,
+   "size": 90,
+   "anchorX": 120.0,
+   "anchorY": 557.0
+  },
+  "jump_1": {
+   "file": "jump_1.png",
+   "width": 380,
+   "height": 454,
+   "facing": 1,
+   "size": 84,
+   "anchorX": 189.5,
+   "anchorY": 453.0
+  },
+  "jump_2": {
+   "file": "jump_2.png",
+   "width": 380,
+   "height": 454,
+   "facing": 1,
+   "size": 84,
+   "anchorX": 189.5,
+   "anchorY": 453.0
+  },
+  "jump_3": {
+   "file": "jump_3.png",
+   "width": 380,
+   "height": 454,
+   "facing": 1,
+   "size": 84,
+   "anchorX": 189.5,
+   "anchorY": 453.0
+  },
+  "jump_4": {
+   "file": "jump_4.png",
+   "width": 380,
+   "height": 454,
+   "facing": 1,
+   "size": 84,
+   "anchorX": 189.5,
+   "anchorY": 453.0
+  },
+  "groom_1": {
+   "file": "groom_1.png",
+   "width": 380,
+   "height": 421,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 190.0,
+   "anchorY": 420.0
+  },
+  "groom_2": {
+   "file": "groom_2.png",
+   "width": 380,
+   "height": 421,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 190.0,
+   "anchorY": 420.0
+  },
+  "groom_3": {
+   "file": "groom_3.png",
+   "width": 380,
+   "height": 421,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 190.0,
+   "anchorY": 420.0
+  },
+  "groom_4": {
+   "file": "groom_4.png",
+   "width": 380,
+   "height": 421,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 190.0,
+   "anchorY": 420.0
+  },
+  "face_1": {
+   "file": "face_1.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "face_2": {
+   "file": "face_2.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "face_3": {
+   "file": "face_3.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "face_4": {
+   "file": "face_4.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "face_5": {
+   "file": "face_5.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "face_6": {
+   "file": "face_6.png",
+   "width": 259,
+   "height": 342,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 129.5,
+   "anchorY": 341.0
+  },
+  "eat_1": {
+   "file": "eat_1.png",
+   "width": 362,
+   "height": 454,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 180.5,
+   "anchorY": 453.0
+  },
+  "eat_2": {
+   "file": "eat_2.png",
+   "width": 362,
+   "height": 454,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 180.5,
+   "anchorY": 453.0
+  },
+  "eat_3": {
+   "file": "eat_3.png",
+   "width": 362,
+   "height": 454,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 180.5,
+   "anchorY": 453.0
+  },
+  "eat_4": {
+   "file": "eat_4.png",
+   "width": 362,
+   "height": 454,
+   "facing": 1,
+   "size": 62,
+   "anchorX": 180.5,
+   "anchorY": 453.0
+  },
+  "scratch_1": {
+   "file": "scratch_1.png",
+   "width": 362,
+   "height": 335,
+   "facing": 1,
+   "size": 56,
+   "anchorX": 181.0,
+   "anchorY": 334.0
+  },
+  "scratch_2": {
+   "file": "scratch_2.png",
+   "width": 362,
+   "height": 335,
+   "facing": 1,
+   "size": 56,
+   "anchorX": 181.0,
+   "anchorY": 334.0
+  },
+  "scratch_3": {
+   "file": "scratch_3.png",
+   "width": 362,
+   "height": 335,
+   "facing": 1,
+   "size": 56,
+   "anchorX": 181.0,
+   "anchorY": 334.0
+  },
+  "scratch_4": {
+   "file": "scratch_4.png",
+   "width": 362,
+   "height": 335,
+   "facing": 1,
+   "size": 56,
+   "anchorX": 181.0,
+   "anchorY": 334.0
   }
  },
  "actions": {
   "Idle": {
    "frames": [
-    "sit"
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_1",
+    "face_2",
+    "face_3",
+    "face_2"
    ],
-   "fps": 0.35,
-   "breathe": 0.015
+   "fps": 6,
+   "breathe": 0.012
   },
   "Walk": {
    "frames": [
@@ -205,57 +358,72 @@
   },
   "Jump": {
    "frames": [
-    "jump_reach"
+    "jump_2",
+    "jump_3",
+    "jump_4"
    ],
-   "fps": 1,
+   "fps": 5,
    "loop": "once"
   },
   "Land": {
    "frames": [
-    "crouch"
+    "jump_1"
    ],
    "fps": 1,
    "loop": "once"
   },
   "Groom": {
    "frames": [
-    "groom"
+    "groom_1",
+    "groom_2",
+    "groom_3",
+    "groom_4"
    ],
-   "fps": 1,
-   "bob": 1.5,
-   "speed": 2
+   "fps": 3,
+   "loop": "pingpong"
   },
   "Meow": {
    "frames": [
-    "sit",
-    "meow"
+    "face_1",
+    "face_4",
+    "face_5",
+    "face_5",
+    "face_6"
    ],
-   "fps": 2,
-   "loop": "pingpong"
+   "fps": 6,
+   "loop": "once"
   },
   "Eat": {
    "frames": [
-    "eat"
+    "eat_1",
+    "eat_2",
+    "eat_3",
+    "eat_4"
    ],
-   "fps": 1,
-   "bob": 1.5,
-   "speed": 3
+   "fps": 3,
+   "loop": "loop"
   },
   "Scratch": {
    "frames": [
-    "stretch"
+    "scratch_1",
+    "scratch_2",
+    "scratch_3",
+    "scratch_4"
    ],
-   "fps": 1,
-   "bob": 2,
-   "speed": 4
+   "fps": 5,
+   "loop": "loop"
   },
   "Climb": {
    "frames": [
-    "jump_reach"
+    "climb_1",
+    "climb_2",
+    "climb_3",
+    "climb_4"
    ],
-   "fps": 1,
-   "bob": 3,
-   "rock": 5
+   "fps": 5.0,
+   "loop": "loop",
+   "bob": 0,
+   "rock": 0
   },
   "ClimbRest": {
    "frames": [
@@ -269,15 +437,15 @@
     "sleep"
    ],
    "fps": 0.35,
-   "breathe": 0.02
+   "breathe": 0.025
   }
  },
  "expressions": {
-  "normal": "sit",
+  "normal": "face_1",
   "remind": "beg",
   "hot": "startled",
   "sleep": "sleep"
  },
  "icon": "icon.png",
- "note": "單張姿勢版（切自角色設定板）。逐格動畫完成後會以同名動作替換 frames。"
+ "note": "所有動作都已換成逐格圖，只有 Sleep 仍是單張（用 breathe 呼吸）、ClimbRest 用單張 loaf。jump_1 是蹲下蓄力（Land），jump_2 起跳、jump_3 騰空、jump_4 落地。同一動作的各格畫布大小相同並已對齊；size 是畫布高度對應的顯示高度，已調成各動作的貓看起來一樣大。逐格圖由畫面擷取後放大 2 倍，實際細節約為檔案尺寸的一半。"
 }
