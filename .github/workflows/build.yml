@@ -1,0 +1,96 @@
+name: build
+
+# 每次推送都會在 Windows 上建置並試跑。
+# 要公開發布安裝檔時，到 Actions 頁面手動執行這個工作流程（Run workflow）。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 建立 Release 並公開安裝檔
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: 讀取版本號
+        shell: pwsh
+        run: |
+          $v = (Select-Xml -Path DeskWidget.csproj -XPath '//Version').Node.InnerText
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: 建置
+        shell: pwsh
+        run: |
+          dotnet publish DeskWidget.csproj -c Release -o out/portable/DeskWidget
+          dotnet publish DeskWidget.csproj -c Release -o out/folder -p:PublishSingleFile=false
+          Copy-Item licenses out/folder/licenses -Recurse
+          Copy-Item licenses out/portable/DeskWidget/licenses -Recurse
+
+      - name: 測試日曆解析與天氣
+        shell: pwsh
+        continue-on-error: true
+        run: dotnet run --project tests/CalTest/CalTest.csproj
+
+      - name: 在 Windows 上試跑
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+          Start-Sleep -Seconds 25
+          $log = Join-Path $env:APPDATA 'DeskWidget\error.log'
+          New-Item -ItemType Directory -Force out/smoke | Out-Null
+          try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("$PWD/out/smoke/screen.png")
+          } catch { Write-Host "無法擷取畫面：$_" }
+          $alive = -not $p.HasExited
+          if (Test-Path $log) { Copy-Item $log out/smoke/error.log; Get-Content $log }
+          $settings = Join-Path $env:APPDATA 'DeskWidget\settings.json'
+          if (Test-Path $settings) { Copy-Item $settings out/smoke/settings.json }
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          if (-not $alive) { throw "小工具啟動後就結束了" }
+          if (Test-Path $log) { throw "小工具執行時記錄了錯誤" }
+          Write-Host "試跑正常：啟動 25 秒後仍在執行，沒有錯誤記錄"
+
+      - name: 製作安裝程式
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis "/DSRC=$PWD" "/DPUBLISH=$PWD\out\folder" "/DVERSION=$env:VERSION" "/DOUTFILE=$PWD\out\DeskWidget-Setup-$env:VERSION.exe" installer\DeskWidget.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis 失敗" }
+          Compress-Archive -Path out/portable/DeskWidget -DestinationPath "out/DeskWidget-$env:VERSION-portable-win-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskWidget-${{ env.VERSION }}
+          path: |
+            out/DeskWidget-Setup-*.exe
+            out/DeskWidget-*-portable-win-x64.zip
+            out/smoke/
+
+      - name: 建立 Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:VERSION" "out/DeskWidget-Setup-$env:VERSION.exe" "out/DeskWidget-$env:VERSION-portable-win-x64.zip" --title "桌面小工具 $env:VERSION" --notes-file .github/release-notes.md
