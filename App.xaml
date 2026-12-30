@@ -1,0 +1,336 @@
+<Application x:Class="DeskWidget.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DeskWidget"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <local:HexBrushConverter x:Key="HexBrush" />
+        <BooleanToVisibilityConverter x:Key="BoolVis" />
+
+        <!-- 外觀：方向 A「雲朵白」。顏色集中在這裡，換配色只要改這一段。 -->
+        <SolidColorBrush x:Key="PanelBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="CardBg" Color="#EEF1F6" />
+        <SolidColorBrush x:Key="Text" Color="#2A2D3A" />
+        <SolidColorBrush x:Key="TextDim" Color="#4A4F5E" />
+        <SolidColorBrush x:Key="Accent" Color="#E8772E" />
+        <SolidColorBrush x:Key="AccentSoft" Color="#F29A4A" />
+        <SolidColorBrush x:Key="AccentDeep" Color="#C25E1C" />
+        <SolidColorBrush x:Key="MeterTrack" Color="#DCE1EA" />
+        <SolidColorBrush x:Key="Ink" Color="#2B2630" />
+        <SolidColorBrush x:Key="Warn" Color="#B45309" />
+        <SolidColorBrush x:Key="FieldBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="FieldBorder" Color="#C9CFDB" />
+        <SolidColorBrush x:Key="BubbleBg" Color="#2A2D3A" />
+        <SolidColorBrush x:Key="BubbleSub" Color="#D5D9E3" />
+        <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Microsoft JhengHei UI</FontFamily>
+        <FontFamily x:Key="NumFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+        <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
+
+        <!-- 吉祥物：三花貓「麻糬」。Mood 可為 calm、alert、hot、sleep。 -->
+        <Style TargetType="local:CatMascot">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="local:CatMascot">
+                        <Viewbox Stretch="Uniform">
+                            <Canvas Width="120" Height="100">
+                                <Path Data="M22,40 L25,8 L52,24 Z" Fill="#F29A4A" Stroke="#2B2630" StrokeThickness="3" StrokeLineJoin="Round" />
+                                <Path Data="M98,40 L95,8 L68,24 Z" Fill="#2B2630" Stroke="#2B2630" StrokeThickness="3" StrokeLineJoin="Round" />
+                                <Path Data="M30,30 L31,18 L41,25 Z" Fill="#F7B8B8" />
+                                <Path Data="M90,30 L89,18 L79,25 Z" Fill="#F7B8B8" />
+                                <Path Fill="#FFFDF8">
+                                    <Path.Data><EllipseGeometry Center="60,58" RadiusX="46" RadiusY="38" /></Path.Data>
+                                </Path>
+                                <Path Data="M60,20 A46,38 0 0 0 16.8,45 Q38,52 46,36 Q51,26 60,20 Z" Fill="#F29A4A" />
+                                <Path Data="M71.9,21.3 A46,38 0 0 1 97.7,36.2 Q84,42 79,31 Q76,24 71.9,21.3 Z" Fill="#2B2630" />
+                                <Path Stroke="#2B2630" StrokeThickness="3">
+                                    <Path.Data><EllipseGeometry Center="60,58" RadiusX="46" RadiusY="38" /></Path.Data>
+                                </Path>
+                                <Path Data="M57,70 h6 l-3,3.6 z" Fill="#E88A8A" Stroke="#E88A8A" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                <Path Fill="#F7B8B8" Opacity="0.7">
+                                    <Path.Data>
+                                        <GeometryGroup FillRule="Nonzero">
+                                            <EllipseGeometry Center="31,72" RadiusX="5.5" RadiusY="5.5" />
+                                            <EllipseGeometry Center="89,72" RadiusX="5.5" RadiusY="5.5" />
+                                        </GeometryGroup>
+                                    </Path.Data>
+                                </Path>
+                                <Path Data="M20,64 h-12 M21,70 l-11,4 M100,64 h12 M99,70 l11,4" Stroke="#2B2630" StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+
+                                <!-- 平常 -->
+                                <Canvas x:Name="Calm">
+                                    <Path Fill="#2B2630">
+                                        <Path.Data>
+                                            <GeometryGroup FillRule="Nonzero">
+                                                <EllipseGeometry Center="44,61" RadiusX="4.5" RadiusY="6" />
+                                                <EllipseGeometry Center="76,61" RadiusX="4.5" RadiusY="6" />
+                                            </GeometryGroup>
+                                        </Path.Data>
+                                    </Path>
+                                    <Path Fill="White">
+                                        <Path.Data>
+                                            <GeometryGroup FillRule="Nonzero">
+                                                <EllipseGeometry Center="45.5,59" RadiusX="1.6" RadiusY="1.6" />
+                                                <EllipseGeometry Center="77.5,59" RadiusX="1.6" RadiusY="1.6" />
+                                            </GeometryGroup>
+                                        </Path.Data>
+                                    </Path>
+                                    <Path Data="M60,75 q-4,5 -8,1 M60,75 q4,5 8,1" Stroke="#2B2630" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+
+                                <!-- 提醒：睜大眼睛、張嘴 -->
+                                <Canvas x:Name="Alert" Visibility="Collapsed">
+                                    <Path Fill="#2B2630">
+                                        <Path.Data>
+                                            <GeometryGroup FillRule="Nonzero">
+                                                <EllipseGeometry Center="44,60" RadiusX="7" RadiusY="7" />
+                                                <EllipseGeometry Center="76,60" RadiusX="7" RadiusY="7" />
+                                            </GeometryGroup>
+                                        </Path.Data>
+                                    </Path>
+                                    <Path Fill="White">
+                                        <Path.Data>
+                                            <GeometryGroup FillRule="Nonzero">
+                                                <EllipseGeometry Center="46.5,57.5" RadiusX="2.4" RadiusY="2.4" />
+                                                <EllipseGeometry Center="78.5,57.5" RadiusX="2.4" RadiusY="2.4" />
+                                            </GeometryGroup>
+                                        </Path.Data>
+                                    </Path>
+                                    <Path Fill="#E88A8A" Stroke="#2B2630" StrokeThickness="2">
+                                        <Path.Data><EllipseGeometry Center="60,79" RadiusX="4" RadiusY="4.5" /></Path.Data>
+                                    </Path>
+                                </Canvas>
+
+                                <!-- 過熱：瞇眼冒汗 -->
+                                <Canvas x:Name="Hot" Visibility="Collapsed">
+                                    <Path Data="M39,56 l9,5 l-9,5 M81,56 l-9,5 l9,5" Stroke="#2B2630" StrokeThickness="2.6"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                    <Path Data="M53,78 q7,-6 14,0" Stroke="#2B2630" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Path Data="M101,30 q5,8 0,11 q-5,-3 0,-11 z" Fill="#8CC8F0" Stroke="#2B2630" StrokeThickness="1.5" />
+                                </Canvas>
+
+                                <!-- 睡覺 -->
+                                <Canvas x:Name="Sleep" Visibility="Collapsed">
+                                    <Path Data="M38,61 q6,5 12,0 M70,61 q6,5 12,0" Stroke="#2B2630" StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Path Data="M60,75 q-4,5 -8,1 M60,75 q4,5 8,1" Stroke="#2B2630" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Canvas>
+                        </Viewbox>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Mood" Value="alert">
+                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Alert" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="Mood" Value="hot">
+                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Hot" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="Mood" Value="sleep">
+                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Sleep" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBg}" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="Dim" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="Num" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style x:Key="RowIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource AccentDeep}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,1,10,0" />
+        </Style>
+
+        <ControlTemplate x:Key="IconButtonTemplate" TargetType="ButtonBase">
+            <Grid>
+                <Border x:Name="bg" Background="{TemplateBinding Background}" CornerRadius="12" />
+                <Border x:Name="hover" Background="Black" Opacity="0" CornerRadius="12" />
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="hover" Property="Opacity" Value="0.07" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="hover" Property="Opacity" Value="0.14" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+            <Setter Property="Background" Value="{DynamicResource CardBg}" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template" Value="{StaticResource IconButtonTemplate}" />
+        </Style>
+
+        <Style x:Key="MiniIcon" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="FontSize" Value="10" />
+        </Style>
+
+        <Style x:Key="IconToggle" TargetType="ToggleButton">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+            <Setter Property="Background" Value="{DynamicResource CardBg}" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template" Value="{StaticResource IconButtonTemplate}" />
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="#FFE0C7" />
+                    <Setter Property="Foreground" Value="{StaticResource AccentDeep}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#2B1A0C" />
+            <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="BorderBrush" Value="{StaticResource FieldBorder}" />
+        </Style>
+
+        <!-- 深色對話泡泡裡的次要按鈕 -->
+        <Style x:Key="BubbleGhost" TargetType="Button" BasedOn="{StaticResource PillButton}">
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#8E94A6" />
+        </Style>
+
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource FieldBg}" />
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+            <Setter Property="BorderBrush" Value="{StaticResource FieldBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Check" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,4,14,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <!-- 使用率橫條 -->
+        <Style x:Key="Meter" TargetType="ProgressBar">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="Foreground" Value="{StaticResource Accent}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{StaticResource MeterTrack}" CornerRadius="4" />
+                            <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4"
+                                    HorizontalAlignment="Left" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TempPill" TargetType="Border">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Width" Value="78" />
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+        </Style>
+    </Application.Resources>
+</Application>

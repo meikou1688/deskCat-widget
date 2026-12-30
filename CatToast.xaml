@@ -1,0 +1,30 @@
+<Window x:Class="DeskWidget.CatToast"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DeskWidget"
+        Title="通知" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
+        Topmost="True" ShowActivated="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual" FontFamily="{StaticResource UiFont}" UseLayoutRounding="True">
+    <!-- 小工具隱藏時，三花貓改在畫面右下角告知通知 -->
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <local:CatMascot Mood="{Binding CatMood}" Width="100" Height="83" VerticalAlignment="Bottom" />
+        <Border Grid.Column="1" Width="230" Margin="8,0,0,34" VerticalAlignment="Bottom" Background="{StaticResource BubbleBg}"
+                CornerRadius="18,18,18,4" Padding="14,10,14,12">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="6" Direction="270" Color="#1E233C" Opacity="0.3" />
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="{Binding BubbleText}" Foreground="White" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding BubbleSub}" Foreground="{StaticResource BubbleSub}" FontSize="12" Margin="0,4,0,8" />
+                <UniformGrid Rows="1">
+                    <Button Style="{StaticResource PillButton}" Content="知道了" Padding="4,5" Margin="0,0,4,0" Click="Ok_Click" />
+                    <Button Style="{StaticResource BubbleGhost}" Content="延後 5 分" Padding="4,5" Margin="4,0,0,0" Click="Snooze_Click" />
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,59 @@
+namespace DeskWidget;
+
+public record ChangeEntry(string Version, string Date, string[] Items);
+public record ThirdParty(string Name, string License, string Note);
+
+/// <summary>產品名稱、版權宣告、改版歷程與第三方元件聲明。要修改這些文字只需要改這個檔案。</summary>
+public static class AppInfo
+{
+    public const string Name = "桌面小工具";
+    public const string Owner = "Meikou Live Studio";
+    public const string Copyright = "© 2026 Meikou Live Studio. All rights reserved.";
+
+    public static string Version =>
+        typeof(AppInfo).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+
+    public static string Title => $"{Name} {Version}";
+
+    public static ChangeEntry[] Changes { get; } =
+    {
+        new("0.3.0", "2026-12-30", new[]
+        {
+            "面板可以直接拖曳左右邊緣、上緣、底部把手與下方兩個角落來拉長、縮短、加寬。",
+            "新增「啟用 CPU 溫度」：可在小工具內下載官方 PawnIO 安裝程式，並可設定以後自動用系統管理員身分啟動。",
+            "CPU、GPU、記憶體感測器改為分開啟動，其中一類失敗不影響其他類。",
+            "NVIDIA 顯示卡加入 nvidia-smi 備援來源；CPU 溫度可讀取正在執行的 LibreHardwareMonitor 或 Core Temp。",
+            "新增感測器診斷報告。",
+            "新增說明頁、改版歷程、版權宣告與第三方元件聲明。",
+            "新增安裝程式與解除安裝。",
+        }),
+        new("0.2.0", "2026-12-30", new[]
+        {
+            "套用「雲朵白」外觀：白色直式面板、橫條量表與溫度膠囊、微微傾斜的便利貼。",
+            "三花貓吉祥物趴在面板上緣，有平常、提醒、過熱、睡覺四種表情。",
+            "通知改由三花貓的對話泡泡告知，可以按「知道了」或「延後 5 分」。",
+            "透明度只作用在背景，文字與圖示保持清楚。",
+        }),
+        new("0.1.0", "2026-12-30", new[]
+        {
+            "第一版：可拖曳、可調整大小與透明度的桌面面板，快捷鍵與系統匣圖示可一鍵隱藏與叫出。",
+            "CPU、GPU、記憶體的使用率與溫度。",
+            "天氣與三天預報。",
+            "便利貼、自訂提醒、溫度過高警示。",
+            "Google 日曆行程與行程提醒。",
+        }),
+    };
+
+    public static ThirdParty[] ThirdParties { get; } =
+    {
+        new("LibreHardwareMonitorLib 0.9.6", "MPL-2.0",
+            "硬體感測。原始碼：github.com/LibreHardwareMonitor/LibreHardwareMonitor（未修改）"),
+        new("RAMSPDToolkit-NDD、DiskInfoToolkit、BlackSharp.Core", "MPL-2.0", "LibreHardwareMonitorLib 的相依元件（未修改）"),
+        new("HidSharp 2.6.4", "Apache-2.0", "© James F. Bellinger。LibreHardwareMonitorLib 的相依元件"),
+        new("Ical.Net 4.3.1", "MIT", "© ical-org maintainers and contributors。解析日曆"),
+        new("NodaTime 3.2.0", "Apache-2.0", "© Jon Skeet。Ical.Net 的相依元件"),
+        new(".NET 8 與 WPF、Mono.Posix.NETStandard", "MIT", "© .NET Foundation and Contributors、Microsoft"),
+        new("Open-Meteo", "CC BY 4.0", "天氣資料來源：Open-Meteo.com"),
+        new("PawnIO", "未隨附", "namazso 的驅動程式。本軟體不包含它，只在你按下按鈕時從官方發行頁下載"),
+    };
+}

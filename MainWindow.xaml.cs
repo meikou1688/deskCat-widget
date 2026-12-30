@@ -1,0 +1,517 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace DeskWidget;
+
+public partial class MainWindow : Window
+{
+    private const int HotkeyId = 0x5157;
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunName = "DeskWidget";
+
+    private readonly MainViewModel _vm;
+    private IntPtr _hwnd;
+    private bool _hotkeyRegistered;
+
+    /// <summary>真的要結束程式時設為 true；否則關閉視窗只是隱藏。</summary>
+    public bool AllowClose { get; set; }
+
+    public MainWindow(MainViewModel vm)
+    {
+        _vm = vm;
+        DataContext = vm;
+        InitializeComponent();
+        RestoreSavedBounds();
+        AutoStartBox.IsChecked = IsAutoStartEnabled();
+        ApplyOpacity();
+        _vm.Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppSettings.Opacity)) ApplyOpacity();
+        };
+        LocationChanged += (_, _) => RememberBounds();
+        SizeChanged += (_, _) => RememberBounds();
+    }
+
+    /// <summary>透明度只作用在背景：面板與便利貼用繫結，卡片底色在這裡換成帶透明度的筆刷。</summary>
+    private void ApplyOpacity()
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(0xEE, 0xF1, 0xF6)) { Opacity = _vm.Settings.Opacity };
+        brush.Freeze();
+        Application.Current.Resources["CardBg"] = brush;
+    }
+
+    private void BubbleOk_Click(object sender, RoutedEventArgs e) => _vm.DismissBubble();
+    private void BubbleSnooze_Click(object sender, RoutedEventArgs e) => _vm.SnoozeBubble();
+
+    // ───────── 位置與大小 ─────────
+
+    private void RestoreSavedBounds()
+    {
+        var s = _vm.Settings;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        var area = SystemParameters.WorkArea;
+        Width = Math.Clamp(s.Width, MinWidth, Math.Max(MinWidth, SystemParameters.VirtualScreenWidth));
+        Height = Math.Clamp(s.Height, MinHeight, Math.Max(MinHeight, area.Height - 20));
+
+        double vl = SystemParameters.VirtualScreenLeft, vt = SystemParameters.VirtualScreenTop;
+        double vr = vl + SystemParameters.VirtualScreenWidth, vb = vt + SystemParameters.VirtualScreenHeight;
+        bool onScreen = s.Left is { } l && s.Top is { } t &&
+                        l + 80 < vr && l + Width - 80 > vl && t + 40 < vb && t > vt - 10;
+        if (onScreen)
+        {
+            Left = s.Left!.Value;
+            Top = s.Top!.Value;
+        }
+        else
+        {
+            Left = area.Right - Width - 24;
+            Top = area.Top + 24;
+        }
+    }
+
+    private void RememberBounds()
+    {
+        if (!IsLoaded || !IsVisible || WindowState != WindowState.Normal) return;
+        var s = _vm.Settings;
+        s.Left = Left;
+        s.Top = Top;
+        s.Width = Width;
+        s.Height = Height;
+        _vm.ScheduleSave();
+    }
+
+    private void Corner_Click(object sender, RoutedEventArgs e)
+    {
+        var area = SystemParameters.WorkArea;
+        const double gap = 16;
+        string tag = (sender as FrameworkElement)?.Tag as string ?? "TR";
+        Left = tag[1] == 'L' ? area.Left + gap : area.Right - ActualWidth - gap;
+        Top = tag[0] == 'T' ? area.Top + gap : area.Bottom - ActualHeight - gap;
+    }
+
+    private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_vm.Settings.LockPosition || e.ButtonState != MouseButtonState.Pressed) return;
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
+    private void Root_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        _vm.Settings.Scale = Math.Round(_vm.Settings.Scale + (e.Delta > 0 ? 0.05 : -0.05), 2);
+        e.Handled = true;
+    }
+
+    // ───────── 顯示、隱藏、快捷鍵 ─────────
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _hwnd = new WindowInteropHelper(this).Handle;
+        NativeMethods.SetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE,
+            NativeMethods.GetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE) | NativeMethods.WS_EX_TOOLWINDOW);
+        HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+        RegisterHotkey();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == NativeMethods.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        {
+            Toggle();
+            handled = true;
+        }
+        return IntPtr.Zero;
+    }
+
+    public void Toggle()
+    {
+        if (IsVisible) Hide();
+        else ShowWidget();
+    }
+
+    public void ShowWidget()
+    {
+        Show();
+        (Application.Current as App)?.HideToast();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void RegisterHotkey()
+    {
+        var s = _vm.Settings;
+        if (_hotkeyRegistered) NativeMethods.UnregisterHotKey(_hwnd, HotkeyId);
+        _hotkeyRegistered = NativeMethods.RegisterHotKey(_hwnd, HotkeyId,
+            s.HotkeyModifiers | NativeMethods.MOD_NOREPEAT, s.HotkeyVk);
+        string name = HotkeyName(s.HotkeyModifiers, s.HotkeyVk);
+        _vm.HotkeyText = name;
+        _vm.HotkeyStatus = _hotkeyRegistered ? "" : $"{name} 已被其他程式占用，請換一組。";
+    }
+
+    private static string HotkeyName(uint mods, uint vk)
+    {
+        var parts = new List<string>();
+        if ((mods & NativeMethods.MOD_CONTROL) != 0) parts.Add("Ctrl");
+        if ((mods & NativeMethods.MOD_ALT) != 0) parts.Add("Alt");
+        if ((mods & NativeMethods.MOD_SHIFT) != 0) parts.Add("Shift");
+        if ((mods & NativeMethods.MOD_WIN) != 0) parts.Add("Win");
+        parts.Add(KeyInterop.KeyFromVirtualKey((int)vk).ToString());
+        return string.Join(" + ", parts);
+    }
+
+    private void Hotkey_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
+            or Key.LWin or Key.RWin or Key.Tab or Key.Escape or Key.None)
+            return;
+
+        uint mods = 0;
+        var m = Keyboard.Modifiers;
+        if ((m & ModifierKeys.Control) != 0) mods |= NativeMethods.MOD_CONTROL;
+        if ((m & ModifierKeys.Alt) != 0) mods |= NativeMethods.MOD_ALT;
+        if ((m & ModifierKeys.Shift) != 0) mods |= NativeMethods.MOD_SHIFT;
+        if ((m & ModifierKeys.Windows) != 0) mods |= NativeMethods.MOD_WIN;
+        if (mods == 0 || mods == NativeMethods.MOD_SHIFT)
+        {
+            _vm.HotkeyStatus = "組合鍵需要包含 Ctrl、Alt 或 Win。";
+            return;
+        }
+
+        _vm.Settings.HotkeyModifiers = mods;
+        _vm.Settings.HotkeyVk = (uint)KeyInterop.VirtualKeyFromKey(key);
+        RegisterHotkey();
+        _vm.ScheduleSave();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        if (_hotkeyRegistered) NativeMethods.UnregisterHotKey(_hwnd, HotkeyId);
+        try { _help?.Close(); } catch { }
+        base.OnClosing(e);
+    }
+
+    private void Hide_Click(object sender, RoutedEventArgs e) => Hide();
+    private void Settings_Click(object sender, RoutedEventArgs e) => _vm.SettingsOpen = !_vm.SettingsOpen;
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.SettingsOpen = true;
+        Scroller.ScrollToTop();
+    }
+
+    public void OpenSettings()
+    {
+        ShowWidget();
+        _vm.SettingsOpen = true;
+        Scroller.ScrollToTop();
+    }
+
+    private HelpWindow? _help;
+
+    public void ShowHelp()
+    {
+        if (_help == null)
+        {
+            _help = new HelpWindow(_vm.HotkeyText);
+            _help.Closed += (_, _) => _help = null;
+        }
+        _help.Show();
+        _help.Activate();
+    }
+
+    private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
+
+    /// <summary>拖曳邊緣或把手調整大小。Tag 是 Windows 的方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下。</summary>
+    private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!int.TryParse((sender as FrameworkElement)?.Tag as string, out int direction)) return;
+        e.Handled = true;
+        NativeMethods.SendMessage(_hwnd, NativeMethods.WM_SYSCOMMAND,
+            (IntPtr)(NativeMethods.SC_SIZE + direction), IntPtr.Zero);
+    }
+    private void Exit_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).ExitApp();
+    private void TestNotice_Click(object sender, RoutedEventArgs e) => _vm.PushNotice("測試通知", "通知會像這樣出現喵");
+
+    // ───────── 開機啟動、系統管理員、CPU 溫度 ─────────
+
+    public static bool RunKeyExists()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(RunName) != null;
+        }
+        catch { return false; }
+    }
+
+    public static void SetRunKey(bool on)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (on) key.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
+        else key.DeleteValue(RunName, false);
+    }
+
+    /// <summary>有排程工作時，開機啟動由它負責；否則用登錄檔的 Run 機碼。</summary>
+    private bool IsAutoStartEnabled()
+    {
+        bool task = Elevation.TaskExists(out bool matches, out bool logon);
+        _vm.ElevatedTask = task && matches;
+        return task && matches ? logon : RunKeyExists();
+    }
+
+    private void AutoStart_Click(object sender, RoutedEventArgs e)
+    {
+        bool want = AutoStartBox.IsChecked == true;
+        try
+        {
+            if (_vm.ElevatedTask)
+            {
+                if (!_vm.IsAdmin || !Elevation.CreateTask(want))
+                    _vm.SetupStatus = "無法更新開機啟動設定，請以系統管理員身分重新啟動後再試。";
+            }
+            else
+            {
+                SetRunKey(want);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+        }
+        AutoStartBox.IsChecked = IsAutoStartEnabled();
+    }
+
+    private bool StartSelf(string arguments, bool elevate)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Arguments = arguments };
+            if (elevate) psi.Verb = "runas";
+            Process.Start(psi);
+            return true;
+        }
+        catch (Win32Exception)
+        {
+            return false; // 使用者在權限確認按了取消，維持現狀
+        }
+    }
+
+    private void RestartAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        if (StartSelf("--restart", elevate: true)) ((App)Application.Current).ExitApp();
+    }
+
+    private void ElevatedTask_Click(object sender, RoutedEventArgs e)
+    {
+        bool want = ElevatedTaskBox.IsChecked == true;
+        _vm.SetupStatus = "";
+        if (want)
+        {
+            if (_vm.IsAdmin)
+            {
+                bool atLogon = RunKeyExists();
+                if (Elevation.CreateTask(atLogon))
+                {
+                    if (atLogon) SetRunKey(false);
+                }
+                else _vm.SetupStatus = "無法建立排程工作。";
+            }
+            else if (StartSelf("--install-task --restart", elevate: true))
+            {
+                ((App)Application.Current).ExitApp();
+                return;
+            }
+        }
+        else
+        {
+            bool hadLogon = Elevation.TaskExists(out _, out bool logon) && logon;
+            if (_vm.IsAdmin)
+            {
+                if (Elevation.DeleteTask()) { if (hadLogon) SetRunKey(true); }
+                else _vm.SetupStatus = "無法移除排程工作。";
+            }
+            else
+            {
+                StartSelf("--remove-task", elevate: true);
+                _vm.SetupStatus = "已要求移除，請稍候再開啟設定確認。";
+            }
+        }
+
+        AutoStartBox.IsChecked = IsAutoStartEnabled();
+        ElevatedTaskBox.IsChecked = _vm.ElevatedTask;
+    }
+
+    private const string PawnIoUrl = "https://github.com/namazso/PawnIO.Setup/releases/latest/download/PawnIO_setup.exe";
+    private bool _installing;
+
+    /// <summary>
+    /// 從 PawnIO 官方發行頁下載安裝程式，確認數位簽章有效後執行。
+    /// 安裝程式會自己跳出 Windows 的權限確認，裝不裝由使用者決定。
+    /// </summary>
+    private async void InstallPawnIo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installing) return;
+        _installing = true;
+        try
+        {
+            _vm.SetupStatus = "正在從 PawnIO 官方發行頁下載安裝程式…";
+            var dir = Path.Combine(Path.GetTempPath(), "DeskWidget");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, "PawnIO_setup.exe");
+
+            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
+            {
+                var bytes = await http.GetByteArrayAsync(PawnIoUrl);
+                await File.WriteAllBytesAsync(file, bytes);
+            }
+
+            var signer = await Task.Run(() => Elevation.VerifiedSigner(file));
+            if (signer == null)
+            {
+                try { File.Delete(file); } catch { }
+                _vm.SetupStatus = "下載的檔案沒有通過數位簽章檢查，已經刪除。請改到 pawnio.eu 手動下載。";
+                OpenUrl("https://pawnio.eu");
+                return;
+            }
+
+            _vm.SetupStatus = $"安裝程式簽署者：{signer}。請在跳出的視窗完成安裝…";
+            using var p = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+            if (p != null) await p.WaitForExitAsync();
+
+            _vm.RefreshPawnIo();
+            if (!_vm.PawnIoDetected)
+                _vm.SetupStatus = "還沒有偵測到 PawnIO。如果剛才取消了安裝，可以再按一次。";
+            else if (_vm.IsAdmin)
+            {
+                if (StartSelf("--restart", elevate: false)) ((App)Application.Current).ExitApp();
+            }
+            else
+                _vm.SetupStatus = "PawnIO 已安裝。接著請按「以系統管理員身分重新啟動」。";
+        }
+        catch (Win32Exception)
+        {
+            _vm.SetupStatus = "已取消安裝。";
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            _vm.SetupStatus = "下載或安裝失敗。請改到 pawnio.eu 手動下載安裝。";
+            OpenUrl("https://pawnio.eu");
+        }
+        finally
+        {
+            _installing = false;
+        }
+    }
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    private async void SensorReport_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _vm.SetupStatus = "正在產生診斷報告…";
+            var report = await _vm.SensorReportAsync();
+            Directory.CreateDirectory(SettingsStore.Dir);
+            var file = Path.Combine(SettingsStore.Dir, "感測器診斷.txt");
+            await File.WriteAllTextAsync(file, report, System.Text.Encoding.UTF8);
+            Process.Start(new ProcessStartInfo("notepad.exe", $"\"{file}\"") { UseShellExecute = true });
+            _vm.SetupStatus = "報告已用記事本開啟，可以把內容貼給開發者。";
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            _vm.SetupStatus = "無法產生診斷報告。";
+        }
+    }
+
+    // ───────── 天氣城市 ─────────
+
+    private async void CitySearch_Click(object sender, RoutedEventArgs e) => await _vm.SearchCityAsync(CityBox.Text);
+
+    private async void CityBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) await _vm.SearchCityAsync(CityBox.Text);
+    }
+
+    private async void CityResult_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is GeoResult g)
+        {
+            await _vm.ChooseCityAsync(g);
+            CityBox.Text = g.Name;
+        }
+    }
+
+    // ───────── 日曆 ─────────
+
+    private async void CalendarConnect_Click(object sender, RoutedEventArgs e)
+    {
+        if (await _vm.SetCalendarUrlAsync(CalendarUrlBox.Password)) CalendarUrlBox.Clear();
+    }
+
+    private async void CalendarRefresh_Click(object sender, RoutedEventArgs e) => await _vm.RefreshCalendarAsync();
+
+    private void CalendarDisconnect_Click(object sender, RoutedEventArgs e) => _vm.DisconnectCalendar();
+
+    // ───────── 便利貼、提醒 ─────────
+
+    private void AddNote_Click(object sender, RoutedEventArgs e)
+    {
+        var notes = _vm.Settings.Notes;
+        notes.Add(new NoteItem { Color = NoteItem.Palette[notes.Count % NoteItem.Palette.Length] });
+    }
+
+    private void NoteColor_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not NoteItem n) return;
+        int i = Array.IndexOf(NoteItem.Palette, n.Color);
+        n.Color = NoteItem.Palette[(i + 1) % NoteItem.Palette.Length];
+    }
+
+    private void NoteDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is NoteItem n) _vm.Settings.Notes.Remove(n);
+    }
+
+    private void AddReminder()
+    {
+        if (!_vm.AddReminder(ReminderText.Text, ReminderWhen.Text, ReminderDaily.IsChecked == true)) return;
+        ReminderText.Clear();
+        ReminderWhen.Clear();
+        ReminderDaily.IsChecked = false;
+    }
+
+    private void AddReminder_Click(object sender, RoutedEventArgs e) => AddReminder();
+
+    private void Reminder_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) AddReminder();
+    }
+
+    private void ReminderDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ReminderItem r) _vm.Settings.Reminders.Remove(r);
+    }
+
+    private void ClearNotices_Click(object sender, RoutedEventArgs e) => _vm.Settings.Notices.Clear();
+}

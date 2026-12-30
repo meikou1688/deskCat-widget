@@ -1,0 +1,68 @@
+桌面小工具 第三方元件聲明
+Third-party notices for DeskWidget
+
+本軟體使用下列第三方元件與資料。它們屬於各自的作者，依各自的授權使用。
+This software uses the third-party components and data listed below. They
+belong to their respective authors and are used under their own licenses.
+
+----------------------------------------------------------------------
+LibreHardwareMonitorLib 0.9.6          Mozilla Public License 2.0
+RAMSPDToolkit-NDD 1.4.2                Mozilla Public License 2.0
+DiskInfoToolkit 1.1.2                  Mozilla Public License 2.0
+BlackSharp.Core                        Mozilla Public License 2.0
+  Used unmodified. Source code:
+  https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  https://github.com/Blacktempel/RAMSPDToolkit
+  https://github.com/Blacktempel/DiskInfoToolkit
+  https://github.com/Blacktempel/BlackSharp
+  License text: MPL-2.0.txt
+
+----------------------------------------------------------------------
+HidSharp 2.6.4                         Apache License 2.0
+  Copyright James F. Bellinger
+  License text: HidSharp-LICENSE.txt, Apache-2.0.txt
+
+NodaTime 3.2.0                         Apache License 2.0
+  Copyright Jon Skeet and NodaTime contributors
+  License text: Apache-2.0.txt
+
+----------------------------------------------------------------------
+Ical.Net 4.3.1                         MIT License
+  Copyright (c) ical-org maintainers and contributors
+
+.NET 8 runtime and Windows Presentation Foundation    MIT License
+  Copyright (c) .NET Foundation and Contributors
+
+Mono.Posix.NETStandard 1.0.0           MIT License
+  Copyright (c) Microsoft Corporation and Mono contributors
+
+  MIT License
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the
+  following conditions:
+
+  The above copyright notice and this permission notice shall be included
+  in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+  NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+  USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------
+Weather data by Open-Meteo.com         CC BY 4.0
+  https://open-meteo.com/
+
+----------------------------------------------------------------------
+PawnIO (by namazso) is NOT included in this software. It is downloaded
+from its official release page only when you choose to install it.
+本軟體不包含 PawnIO。只有在你選擇安裝時，才會從它的官方發行頁下載。
+  https://pawnio.eu/

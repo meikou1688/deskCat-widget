@@ -1,0 +1,176 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace DeskWidget;
+
+public abstract class Observable : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        return true;
+    }
+
+    protected void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+public class NoteItem : Observable
+{
+    public static readonly string[] Palette = { "#FFE9A8", "#FBD3DA", "#D9ECFF", "#D8F0DC", "#E9DDFB" };
+
+    private string _text = "";
+    private string _color = Palette[0];
+
+    public string Text { get => _text; set => Set(ref _text, value); }
+    public string Color { get => _color; set => Set(ref _color, value); }
+}
+
+public class ReminderItem : Observable
+{
+    private string _text = "";
+    private DateTime _due;
+    private bool _daily;
+
+    public string Text { get => _text; set => Set(ref _text, value); }
+    public DateTime Due { get => _due; set { if (Set(ref _due, value)) Raise(nameof(DueText)); } }
+    public bool Daily { get => _daily; set { if (Set(ref _daily, value)) Raise(nameof(DueText)); } }
+
+    [JsonIgnore]
+    public string DueText
+    {
+        get
+        {
+            if (Daily) return $"每天 {Due:HH:mm}";
+            if (Due.Date == DateTime.Today) return $"今天 {Due:HH:mm}";
+            if (Due.Date == DateTime.Today.AddDays(1)) return $"明天 {Due:HH:mm}";
+            return Due.ToString("M/d HH:mm");
+        }
+    }
+}
+
+public class NoticeItem
+{
+    public DateTime Time { get; set; }
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+
+    [JsonIgnore]
+    public string TimeText => Time.Date == DateTime.Today ? Time.ToString("HH:mm") : Time.ToString("M/d HH:mm");
+}
+
+public class AppSettings : Observable
+{
+    private double _opacity = 1.0;
+    private double _scale = 1.0;
+    private bool _topmost = true;
+    private bool _lockPosition;
+    private string _city = "台北市";
+    private bool _showWeather = true, _showSystem = true, _showNotes = true, _showReminders = true;
+    private int _tempAlert = 85;
+
+    public double Opacity { get => _opacity; set => Set(ref _opacity, Math.Clamp(value, 0.3, 1.0)); }
+    public double Scale { get => _scale; set => Set(ref _scale, Math.Clamp(value, 0.6, 2.0)); }
+    public bool Topmost { get => _topmost; set => Set(ref _topmost, value); }
+    public bool LockPosition { get => _lockPosition; set => Set(ref _lockPosition, value); }
+
+    public double? Left { get; set; }
+    public double? Top { get; set; }
+    public double Width { get; set; } = 368;
+    public double Height { get; set; } = 900;
+
+    public string City { get => _city; set => Set(ref _city, value); }
+    public double Latitude { get; set; } = 25.05306;
+    public double Longitude { get; set; } = 121.52639;
+
+    // Win32 RegisterHotKey 的修飾鍵：Alt=1, Ctrl=2, Shift=4, Win=8
+    public uint HotkeyModifiers { get; set; } = 3;
+    public uint HotkeyVk { get; set; } = 0x57; // W
+
+    public bool ShowWeather { get => _showWeather; set => Set(ref _showWeather, value); }
+    public bool ShowSystem { get => _showSystem; set => Set(ref _showSystem, value); }
+    public bool ShowNotes { get => _showNotes; set => Set(ref _showNotes, value); }
+    public bool ShowReminders { get => _showReminders; set => Set(ref _showReminders, value); }
+
+    /// <summary>溫度警示門檻（°C），0 表示關閉。</summary>
+    public int TempAlert { get => _tempAlert; set => Set(ref _tempAlert, Math.Clamp(value, 0, 120)); }
+
+    private int _eventLead = 10;
+    private bool _showCalendar = true, _sound = true;
+
+    /// <summary>行程開始前幾分鐘提醒，0 表示關閉。</summary>
+    public int EventLeadMinutes { get => _eventLead; set => Set(ref _eventLead, Math.Clamp(value, 0, 240)); }
+    public bool ShowCalendar { get => _showCalendar; set => Set(ref _showCalendar, value); }
+    public bool Sound { get => _sound; set => Set(ref _sound, value); }
+
+    /// <summary>日曆 iCal 網址，經 Windows DPAPI（目前使用者）加密後的 Base64。</summary>
+    public string? CalendarUrlProtected { get; set; }
+
+    public ObservableCollection<NoteItem> Notes { get; set; } = new();
+    public ObservableCollection<ReminderItem> Reminders { get; set; } = new();
+    public ObservableCollection<NoticeItem> Notices { get; set; } = new();
+}
+
+public static class SettingsStore
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public static string Dir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskWidget");
+
+    public static string FilePath => Path.Combine(Dir, "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options);
+                if (s != null)
+                {
+                    s.Notes ??= new();
+                    s.Reminders ??= new();
+                    s.Notices ??= new();
+                    return s;
+                }
+            }
+        }
+        catch
+        {
+            // 設定檔壞掉時保留一份備份，再用預設值啟動
+            try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
+        }
+
+        var fresh = new AppSettings();
+        fresh.Notes.Add(new NoteItem { Text = "在這裡寫下便利貼。" });
+        fresh.Notes.Add(new NoteItem { Text = "右上角可以換顏色或刪除。", Color = NoteItem.Palette[1] });
+        return fresh;
+    }
+
+    public static void Save(AppSettings settings)
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            var tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Options));
+            File.Move(tmp, FilePath, true);
+        }
+        catch
+        {
+            // 存檔失敗不應該讓小工具當掉
+        }
+    }
+}

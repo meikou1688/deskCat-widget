@@ -1,0 +1,111 @@
+# 桌面小工具（DeskWidget）
+
+Windows 10／11 的桌面小工具：天氣、CPU／GPU／記憶體監控、便利貼、提醒與 Google 日曆行程，通知由趴在面板上緣的三花貓告知。
+
+> **目前狀態：0.3.0**
+> 0.2.0 已在 Windows 11 上執行過。0.3.0 新增的功能（拖曳調整大小、啟用 CPU 溫度流程、說明頁、安裝程式）尚未在 Windows 上完整實測，遇到問題歡迎回報。
+
+## 功能
+
+- **面板**：可拖曳移動，拖曳邊緣、底部把手或下方角落調整大小；背景透明度、內容縮放、置頂、固定位置都可以調整，並會記住。
+- **一鍵隱藏與叫出**：預設快捷鍵 `Ctrl + Alt + W`（可更改），或點系統匣圖示。
+- **硬體監控**：CPU、GPU（NVIDIA／AMD／Intel）、記憶體的使用率與溫度。讀不到的數值會顯示「無法取得」，不會顯示假數值；記憶體沒有溫度感測器時只顯示使用量。
+- **天氣**：目前天氣與三天預報，可搜尋城市。
+- **便利貼**：新增、編輯、換色、刪除，自動儲存。
+- **提醒與通知**：自訂提醒（可每天重複）、溫度過高警示、行程開始前提醒。三花貓會冒出對話泡泡，可以按「知道了」或「延後 5 分」。
+- **Google 日曆**：貼上日曆的「iCal 格式的私人網址」即可顯示接下來的行程，只讀取、不修改。
+
+## 下載與安裝
+
+到 [Releases](../../releases) 下載：
+
+- `DeskWidget-Setup-x.y.z.exe`：安裝程式，含開始功能表捷徑與解除安裝，不需要系統管理員權限。
+- `DeskWidget-x.y.z-portable-win-x64.zip`：免安裝版，解壓縮後執行 `DeskWidget.exe`。
+
+程式沒有數位簽章，Windows 可能顯示「Windows 已保護您的電腦」，請按「其他資訊」再按「仍要執行」。
+
+## 關於 CPU 溫度
+
+Windows 沒有提供讀取 CPU 溫度的正式方法，必須透過驅動程式加上系統管理員權限直接讀硬體。本軟體使用 LibreHardwareMonitor，它需要 [PawnIO](https://pawnio.eu) 驅動程式。
+
+- 本軟體**不包含** PawnIO。在設定的「CPU 溫度」按下按鈕時，才會從 PawnIO 官方發行頁下載安裝程式，並先檢查數位簽章。
+- 勾選「以後自動用系統管理員身分啟動」會建立一個名為 `DeskWidget` 的排程工作，只需同意一次權限確認；取消勾選就會移除。
+- 不啟用時，其他功能（包含顯示卡溫度）都能正常使用。
+- 如果已經開著 LibreHardwareMonitor 或 Core Temp，小工具會直接使用它們的 CPU 溫度。
+
+## 隱私
+
+- 設定、便利貼與提醒存在 `%AppData%\DeskWidget\settings.json`，只留在本機。
+- 日曆網址等同密碼，會以 Windows DPAPI（目前使用者）加密後才寫入設定檔。
+- 天氣查詢只會把城市名稱與經緯度送到 Open-Meteo。
+
+## 從原始碼建置
+
+需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
+
+```powershell
+# 單一執行檔（免安裝版）
+dotnet publish -c Release -o publish
+
+# 資料夾版本，給安裝程式使用
+dotnet publish -c Release -o publish-folder -p:PublishSingleFile=false
+```
+
+安裝程式使用 [NSIS](https://nsis.sourceforge.io) 3：
+
+```powershell
+makensis /DSRC=. /DPUBLISH=publish-folder /DOUTFILE=DeskWidget-Setup.exe installer\DeskWidget.nsi
+```
+
+安裝程式會把 `licenses` 資料夾一併放進安裝目錄，建置前請先把它複製到 `publish-folder\licenses`。
+
+### 專案結構
+
+| 檔案 | 內容 |
+| --- | --- |
+| `App.xaml` | 配色、樣式與三花貓造型 |
+| `MainWindow.xaml` | 面板版面 |
+| `MainViewModel.cs` | 畫面狀態、提醒、通知 |
+| `SensorService.cs` | 硬體讀數與備援來源 |
+| `WeatherService.cs`、`CalendarService.cs` | 天氣與日曆 |
+| `Elevation.cs` | 系統管理員啟動的排程工作、安裝程式簽章檢查 |
+| `AppInfo.cs` | 版本、版權宣告、改版歷程、第三方元件聲明 |
+| `installer/` | NSIS 安裝程式腳本與圖片 |
+| `tests/CalTest/` | 日曆解析與天氣的簡易測試 |
+
+## 改版歷程
+
+### 0.3.0（2026-12-30）
+
+- 面板可以直接拖曳左右邊緣、上緣、底部把手與下方兩個角落來調整大小。
+- 新增「啟用 CPU 溫度」流程，以及自動用系統管理員身分啟動的選項。
+- CPU、GPU、記憶體感測器分開啟動；NVIDIA 顯示卡加入 nvidia-smi 備援；可讀取 LibreHardwareMonitor 或 Core Temp 的 CPU 溫度。
+- 新增感測器診斷報告、說明頁、改版歷程、版權宣告與第三方元件聲明。
+- 新增安裝程式與解除安裝。
+
+### 0.2.0（2026-12-30）
+
+- 套用「雲朵白」外觀與三花貓吉祥物，通知改由對話泡泡告知。
+- 透明度只作用在背景。
+
+### 0.1.0（2026-12-30）
+
+- 第一版：桌面面板、硬體監控、天氣、便利貼、提醒、Google 日曆。
+
+## 版權與授權
+
+© 2026 Meikou Live Studio. All rights reserved.
+
+本儲存庫公開原始碼供參考，**目前沒有採用開源授權**。未經版權所有人同意，請勿重製、修改或散布本軟體的程式、介面、標誌與三花貓吉祥物。
+
+### 第三方元件
+
+下列元件與資料屬於各自的作者，依各自的授權使用，完整條款在 [`licenses`](licenses) 資料夾。
+
+| 元件 | 授權 |
+| --- | --- |
+| [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)、RAMSPDToolkit-NDD、DiskInfoToolkit、BlackSharp.Core | MPL-2.0（未修改） |
+| HidSharp、NodaTime | Apache-2.0 |
+| Ical.Net、.NET 8 與 WPF、Mono.Posix.NETStandard | MIT |
+| 天氣資料：[Open-Meteo.com](https://open-meteo.com) | CC BY 4.0 |
+| PawnIO（namazso） | 未隨附，由使用者自行選擇是否從官方下載 |
