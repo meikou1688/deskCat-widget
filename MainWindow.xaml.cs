@@ -107,7 +107,12 @@ public partial class MainWindow : Window
             double sc = _vm.Settings.Scale;
             var edge = new Rect((14 + 30) * sc, panelTop, Math.Max(0, ActualWidth - (28 + 60) * sc), 1);
             if (edge.Width > 40)
-                list.Add((0, edge, FreeSpans(edge, catHeight, catHalfWidth, catHalfWidth), FreeSpans(edge, treeHeight, treeLeft, treeRight)));
+            {
+                // 面板貼近螢幕上緣時，上方放不下整座貓跳台，就不在這裡爬
+                bool roomAbove = Top + panelTop - treeHeight >= SystemParameters.VirtualScreenTop;
+                list.Add((0, edge, FreeSpans(edge, catHeight, catHalfWidth, catHalfWidth),
+                    roomAbove ? FreeSpans(edge, treeHeight, treeLeft, treeRight) : new List<(double, double)>()));
+            }
         }
         for (int i = 0; i < Cards.Children.Count; i++)
         {
