@@ -52,6 +52,28 @@ public partial class MainWindow : Window
         Application.Current.Resources["CardBg"] = brush;
     }
 
+    /// <summary>
+    /// 三花貓可以站的地方：目前看得到的每張卡片的上緣（相對於視窗左上角）。
+    /// 卡片上方要有 clearance 高的可見空間，貓才不會跑到面板外面。設定開著時不讓貓進來，以免妨礙操作。
+    /// </summary>
+    public IEnumerable<(int Id, Rect Rect)> PetPlatforms(double clearance)
+    {
+        var list = new List<(int, Rect)>();
+        if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
+        var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
+        double panelTop = 128 * _vm.Settings.Scale;
+        for (int i = 0; i < Cards.Children.Count; i++)
+        {
+            if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
+            if (_vm.SettingsOpen && i == 0) continue;
+            var r = card.TransformToAncestor(this).TransformBounds(new Rect(0, 0, card.ActualWidth, card.ActualHeight));
+            // 上緣要在看得到的範圍內，而且上方的空間夠貓站
+            if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
+            list.Add((i + 1, r));
+        }
+        return list;
+    }
+
     private void TestMeow_Click(object sender, RoutedEventArgs e) => _pet.TestMeow();
     private void BubbleOk_Click(object sender, RoutedEventArgs e) => _vm.DismissBubble();
     private void BubbleSnooze_Click(object sender, RoutedEventArgs e) => _vm.SnoozeBubble();

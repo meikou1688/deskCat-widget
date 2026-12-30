@@ -97,16 +97,19 @@ internal sealed class WpfCanvas : ICanvas
 /// <summary>畫出貓目前姿勢的元件。</summary>
 internal sealed class PetView : FrameworkElement
 {
-    public const double W = 240, H = 200, OriginX = 120, OriginY = 150;
+    public const double W = 240, H = 250, OriginX = 120, OriginY = 170;
 
     public PetPose Pose { get; set; }
+
+    /// <summary>實際畫貓的函式。要換造型時，換成另一個接受相同參數的函式即可，行為與視窗都不用改。</summary>
+    public Action<ICanvas, PetPose> Painter { get; set; } = PetRenderer.Draw;
     public double Zoom { get; set; } = 1;
 
     protected override void OnRender(DrawingContext dc)
     {
         var c = new WpfCanvas(dc, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         c.Push(OriginX * Zoom, OriginY * Zoom, 0, Zoom, Zoom);
-        PetRenderer.Draw(c, Pose);
+        Painter(c, Pose);
         c.Pop();
     }
 }
@@ -235,9 +238,10 @@ public sealed class PetHost
         _window?.Hide();
     }
 
-    private double Zoom => Math.Clamp(_vm.Settings.Scale, 0.6, 2);
+    /// <summary>在面板裡貓畫得小一點，才不會蓋住太多內容。</summary>
+    private double Zoom => Math.Clamp(_vm.Settings.Scale, 0.6, 2) * (_vm.Settings.PetDesktop ? 1 : 0.72);
 
-    /// <summary>依面板目前的位置（或整個桌面）算出貓可以走的地面和可以爬的牆。</summary>
+    /// <summary>算出貓可以站的地方：面板裡每張卡片的上緣，或整個桌面的底部。</summary>
     private void UpdateStage()
     {
         double z = Zoom;
@@ -246,27 +250,18 @@ public sealed class PetHost
         if (desktop)
         {
             var wa = SystemParameters.WorkArea;
-            stage.FloorY = wa.Bottom;
-            stage.X0 = wa.Left + 34 * z;
-            stage.X1 = wa.Right - 34 * z;
-            double len = Math.Min(280, wa.Height * 0.4);
-            stage.LeftWall = new PetWall(wa.Left, -1, -1, len);
-            stage.RightWall = new PetWall(wa.Right, 1, -1, len);
+            stage.Platforms.Add(new PetPlatform(0, wa.Bottom, wa.Left + 40 * z, wa.Right - 40 * z));
         }
         else
         {
-            double s = _vm.Settings.Scale;
-            double left = _owner.Left + 14 * s, right = _owner.Left + _owner.ActualWidth - 14 * s;
-            double top = _owner.Top + 128 * s, bottom = _owner.Top + _owner.ActualHeight - 20 * s;
-            stage.FloorY = top;
-            stage.X0 = left + 30 * z;
-            stage.X1 = right - 30 * z;
-            double len = Math.Min(130 * z, bottom - top - 70 * z);
-            double screenLeft = SystemParameters.VirtualScreenLeft, screenRight = screenLeft + SystemParameters.VirtualScreenWidth;
-            // 面板外側要有足夠的空間，貓才會爬下去
-            if (left - screenLeft > 64 * z) stage.LeftWall = new PetWall(left, 1, 1, len);
-            if (screenRight - right > 64 * z) stage.RightWall = new PetWall(right, -1, 1, len);
+            // 兩端往內縮，貓的身體和尾巴才不會超出卡片的圓角
+            foreach (var (id, r) in _owner.PetPlatforms(100 * z))
+            {
+                double x0 = _owner.Left + r.Left + 44 * z, x1 = _owner.Left + r.Right - 50 * z;
+                if (x1 - x0 > 20) stage.Platforms.Add(new PetPlatform(id, _owner.Top + r.Top, x0, x1));
+            }
         }
+        if (stage.Platforms.Count == 0) return;
         bool reset = !_placed || desktop != _wasDesktop;
         _placed = true;
         _wasDesktop = desktop;
@@ -284,6 +279,7 @@ public sealed class PetHost
 
             UpdateStage();
             _brain.Update(dt, DateTime.Now);
+            FadeNearMouse();
 
             // 靜止的動作降低重畫頻率
             if (now - _lastDraw >= 1.0 / _brain.SuggestedFps - 0.004)
@@ -299,6 +295,17 @@ public sealed class PetHost
             App.Log(ex);
             _vm.Settings.PetEnabled = false;
         }
+    }
+
+    /// <summary>滑鼠移到貓身上時讓牠變得幾乎透明，底下的數字和按鈕就看得到、按得到。</summary>
+    private void FadeNearMouse()
+    {
+        if (_window == null || !NativeMethods.GetCursorPos(out var pt)) return;
+        var p = _window.PointFromScreen(new Point(pt.X, pt.Y));
+        double z = Zoom, dx = p.X - PetView.OriginX * z, dy = p.Y - PetView.OriginY * z;
+        bool near = Math.Abs(dx) < 62 * z && dy > -86 * z && dy < 16 * z;
+        double target = near ? 0.15 : 1, now = _window.Opacity;
+        if (Math.Abs(now - target) > 0.01) _window.Opacity = now + (target - now) * 0.35;
     }
 
     private void MoveWindow()

@@ -115,7 +115,7 @@ public class AppSettings : Observable
 
     /// <summary>三花貓是否自由活動。關閉時牠只會趴在面板上緣。</summary>
     public bool PetEnabled { get => _petEnabled; set => Set(ref _petEnabled, value); }
-    /// <summary>true 表示在整個桌面活動，false 表示只在面板周圍。</summary>
+    /// <summary>true 表示在整個桌面活動，false 表示在面板裡的卡片之間。</summary>
     public bool PetDesktop { get => _petDesktop; set => Set(ref _petDesktop, value); }
     public bool PetSound { get => _petSound; set => Set(ref _petSound, value); }
     public double PetVolume { get => _petVolume; set => Set(ref _petVolume, Math.Clamp(value, 0, 1)); }

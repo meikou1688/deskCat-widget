@@ -21,9 +21,9 @@ public record struct PetPose(
     PetAction Action,
     double Time,        // 這個動作已經進行幾秒
     int Facing,         // +1 面向右，-1 面向左
-    double Lift,        // 離地高度（跳躍用）
+    double Lift,        // 離地高度（跳躍時是跳多高，攀爬時是爬多高）
     double Travel,      // 累計移動距離，用來讓腳步和移動速度一致
-    int WallSide,       // 攀爬時牆在哪一邊：+1 右邊，-1 左邊
+    int WallSide,       // 保留欄位，目前固定為 +1
     bool Moving);       // 攀爬或跳躍時是否正在移動
 
 /// <summary>三花貓的全身造型與每個動作的畫法。純計算，不依賴任何介面框架。</summary>
@@ -46,9 +46,9 @@ public static class PetRenderer
 
         if (p.Action == PetAction.Climb)
         {
-            // 頭朝上、腳貼牆。牆在右邊時逆時針轉 90 度；在左邊時先左右翻轉再順時針轉
-            int side = p.WallSide >= 0 ? 1 : -1;
-            c.Push(0, 0, side > 0 ? -90 : 90, side, 1);
+            // 抱著貓跳台的柱子往上爬：頭朝上、腳貼著柱子。Lift 是目前離地面多高
+            Tree(c, p.Lift);
+            c.Push(0, 0, -90);
             double phase = p.Travel / 5.0;
             Stand(c, phase, 0, -2, 2, 55, Eyes.Open, Mouth.Smile, Math.Sin(t * 3) * 3, p.Moving ? 1 : 0.15, 0);
             c.Pop();
@@ -305,6 +305,19 @@ public static class PetRenderer
         if (food > 0.05) c.Ellipse(x, -10, 10 * (0.5 + food * 0.5), 2.5 + 3 * food, "#B07A4A", K, 2);
         c.Path($"M {F(x - 15)},-10 L {F(x + 15)},-10 L {F(x + 11)},0 L {F(x - 11)},0 Z", "#F59BA5", K, 3);
         c.Ellipse(x, -4.6, 2.6, 2.2, "#FFFFFF", null, 0, 0.85);
+    }
+
+    /// <summary>貓跳台：一根纏著麻繩的柱子，頂端有一塊平台。baseY 是地面相對於貓的位置。</summary>
+    private static void Tree(ICanvas c, double baseY)
+    {
+        double top = baseY - PetBrain.TreeHeight - 44;
+        c.Push(11, 0);
+        c.Path($"M -18,{F(baseY)} L 18,{F(baseY)} L 18,{F(baseY - 6)} L -18,{F(baseY - 6)} Z", "#C9A27A", K, 3);
+        c.Path($"M -6,{F(baseY - 6)} L 6,{F(baseY - 6)} L 6,{F(top)} L -6,{F(top)} Z", "#E2C59A", K, 3);
+        for (double y = baseY - 14; y > top + 6; y -= 8)
+            c.Line(-5, y, 5, y - 3, "#B98F63", 1.6);
+        c.Path($"M -22,{F(top)} L 22,{F(top)} L 22,{F(top - 7)} L -22,{F(top - 7)} Z", "#F59BA5", K, 3);
+        c.Pop();
     }
 
     private static void Post(ICanvas c, double x, double t)

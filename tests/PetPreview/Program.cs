@@ -23,8 +23,7 @@ for (int r = 0; r < actions.Length; r++)
         var (a, _, dur) = actions[r];
         double t = dur * i / 4.0;
         sheet.Push(CW * i + CW / 2, CH * r + CH - 22);
-        if (a != PetAction.Climb) sheet.Line(-70, 0, 70, 0, "#C9CFDB", 2);
-        else sheet.Line(4, -100, 4, 20, "#C9CFDB", 2);
+        sheet.Line(-70, a == PetAction.Climb ? Pose(a, t).Lift : 0, 70, a == PetAction.Climb ? Pose(a, t).Lift : 0, "#C9CFDB", 2);
         PetRenderer.Draw(sheet, Pose(a, t));
         sheet.Pop();
     }
@@ -38,7 +37,7 @@ foreach (var (a, name, dur) in actions)
     {
         var c = new SvgCanvas(200, 150, "#F4F6FA");
         c.Push(100, 125);
-        if (a != PetAction.Climb) c.Line(-95, 0, 95, 0, "#C9CFDB", 2); else c.Line(4, -120, 4, 20, "#C9CFDB", 2);
+        if (a != PetAction.Climb) c.Line(-95, 0, 95, 0, "#C9CFDB", 2);
         PetRenderer.Draw(c, Pose(a, i / 20.0));
         c.Pop();
         File.WriteAllText(Path.Combine(outDir, $"{name}_{i:000}.svg"), c.ToString());
@@ -50,9 +49,12 @@ foreach (var (a, name, dur) in actions)
     var brain = new PetBrain(7);
     int meows = 0;
     brain.Meowed += () => meows++;
-    var stage = new PetStage { FloorY = 150, X0 = 60, X1 = 340, RightWall = new PetWall(362, -1, 1, 110), LeftWall = new PetWall(38, 1, 1, 110) };
+    var stage = new PetStage();
+    int[] cardY = { 120, 250, 380, 480 };
+    for (int i = 0; i < cardY.Length; i++) stage.Platforms.Add(new PetPlatform(i + 1, cardY[i], 80, 320));
     brain.SetStage(stage, reset: true);
     var seen = new Dictionary<PetAction, double>();
+    var visited = new HashSet<int>();
     var now = new DateTime(2026, 1, 1, 14, 0, 0);
     int frame = 0;
     double sceneLen = args.Length > 1 ? double.Parse(args[1], CultureInfo.InvariantCulture) : 0;
@@ -60,12 +62,15 @@ foreach (var (a, name, dur) in actions)
     {
         brain.Update(1 / 15.0, now);
         seen[brain.Action] = seen.GetValueOrDefault(brain.Action) + 1 / 15.0;
-        if (double.IsNaN(brain.X) || brain.X < 30 || brain.X > 370) throw new Exception($"貓跑出範圍：{brain.X}");
+        visited.Add(brain.PlatformId);
+        // 模擬捲動：第 10 分鐘最上面的卡片被捲走，貓要自己換地方
+        if (Math.Abs(t - 600) < 0.01) { stage = new PetStage(); for (int i = 1; i < cardY.Length; i++) stage.Platforms.Add(new PetPlatform(i + 1, cardY[i] - 60, 80, 320)); brain.SetStage(stage); }
+        if (double.IsNaN(brain.X) || brain.X < 75 || brain.X > 325 || brain.Y < -10 || brain.Y > 500) throw new Exception($"貓跑出範圍：{brain.X}");
         if (t < sceneLen)
         {
-            var c = new SvgCanvas(400, 300, "#DDE6F2");
-            c.Path("M 38,150 L 362,150 L 362,300 L 38,300 Z", "#FFFFFF", "#C9CFDB", 2);
-            c.Push(brain.X, brain.Y);
+            var c = new SvgCanvas(400, 560, "#FFFFFF");
+            foreach (var pl in stage.Platforms) c.Path($"M 40,{pl.Y} L 360,{pl.Y} L 360,{pl.Y + 70} L 40,{pl.Y + 70} Z", "#EEF1F6", null, 0);
+            c.Push(brain.X, brain.Y, 0, 0.72, 0.72);
             PetRenderer.Draw(c, brain.Pose);
             c.Pop();
             File.WriteAllText(Path.Combine(outDir, $"scene_{frame++:0000}.svg"), c.ToString());
@@ -73,6 +78,7 @@ foreach (var (a, name, dur) in actions)
     }
     foreach (var kv in seen.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Key,-8} {kv.Value / 18:0.0}%");
     Console.WriteLine($"meows {meows}");
+    if (visited.Count < 4) throw new Exception("貓沒有走遍每一張卡片");
     foreach (PetAction a in Enum.GetValues<PetAction>())
         if (!seen.ContainsKey(a)) throw new Exception($"30 分鐘內沒有出現動作：{a}");
 }
@@ -82,7 +88,7 @@ static PetPose Pose(PetAction a, double t)
     double lift = 0, travel = 0;
     if (a == PetAction.Jump) { double k = Math.Clamp((t - 0.12) / 0.5, 0, 1); lift = 4 * 26 * k * (1 - k); }
     if (a == PetAction.Walk) travel = t * 45;
-    if (a == PetAction.Climb) travel = t * 30;
+    if (a == PetAction.Climb) { travel = t * 30; lift = t * 30; }
     return new PetPose(a, t, 1, lift, travel, 1, true);
 }
 

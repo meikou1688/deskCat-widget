@@ -52,7 +52,7 @@
 
                     <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                   Focusable="False">
-                        <StackPanel>
+                        <StackPanel x:Name="Cards">
 
                             <!-- 設定 -->
                             <Border Style="{StaticResource Card}"
@@ -104,7 +104,7 @@
                                                   ToolTip="走動、跳、舔毛、喵叫、吃飯、爬、磨爪、睡覺。關閉後牠只會趴在面板上緣。" />
                                         <CheckBox Style="{StaticResource Check}" Content="在整個桌面活動" IsChecked="{Binding Settings.PetDesktop}"
                                                   IsEnabled="{Binding Settings.PetEnabled}"
-                                                  ToolTip="不勾選時只在面板周圍活動。貓不會擋住滑鼠點擊。" />
+                                                  ToolTip="不勾選時在面板裡的卡片之間活動。滑鼠靠近時貓會變透明，不會擋住點擊。" />
                                         <CheckBox Style="{StaticResource Check}" Content="喵叫聲" IsChecked="{Binding Settings.PetSound}" />
                                     </WrapPanel>
                                     <Grid Margin="0,2,0,0" IsEnabled="{Binding Settings.PetSound}">

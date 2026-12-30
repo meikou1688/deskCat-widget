@@ -1,37 +1,39 @@
 namespace DeskWidget.Pet;
 
-/// <summary>貓可以爬的一面牆。</summary>
-/// <param name="X">牆面的水平位置。</param>
-/// <param name="Side">牆在貓的哪一邊：+1 右邊，-1 左邊。</param>
-/// <param name="Dir">從地面出發往哪個方向爬：-1 往上，+1 往下。</param>
-/// <param name="Length">最遠可以爬多遠。</param>
-public readonly record struct PetWall(double X, int Side, int Dir, double Length);
+/// <summary>貓可以站的一段平面，例如一張卡片的上緣。</summary>
+/// <param name="Id">用來在版面變動（捲動、調整大小）後認出同一個落腳處。</param>
+public readonly record struct PetPlatform(int Id, double Y, double X0, double X1);
 
-/// <summary>貓的活動範圍：一段可以走的地面，加上最多兩面可以爬的牆。</summary>
+/// <summary>貓的活動範圍：一組可以站的平面。貓會在平面上走動，並在平面之間跳躍。</summary>
 public sealed class PetStage
 {
-    public double FloorY;
-    public double X0, X1;
-    public PetWall? LeftWall, RightWall;
+    public List<PetPlatform> Platforms { get; } = new();
 }
 
 /// <summary>決定貓現在要做什麼、走到哪裡。純計算，不依賴介面框架，所以可以在任何環境測試。</summary>
 public sealed class PetBrain
 {
-    private const double WalkSpeed = 46, ClimbSpeed = 30, JumpHeight = 28, JumpCrouch = 0.12, JumpAir = 0.52, JumpLand = 0.16;
+    private const double WalkSpeed = 46, ClimbSpeed = 30, JumpHeight = 28, JumpCrouch = 0.12, JumpLand = 0.16;
+    /// <summary>貓跳台的高度，也就是「爬」這個動作會離開地面多遠。</summary>
+    public const double TreeHeight = 62;
 
     private readonly Random _rng;
-    private PetStage _stage = new() { X0 = 0, X1 = 200 };
+    private PetStage _stage = new();
+    private PetPlatform _plat = new(0, 0, 0, 200);
     private PetAction _action = PetAction.Idle;
-    private double _t, _duration = 1.5, _travel, _lift;
+    private double _t, _duration = 1.5, _travel, _lift, _air = 0.52;
     private int _facing = 1;
     private double _targetX;
     private PetAction _afterWalk = PetAction.Idle;   // 走到定點後要做的事
-    private PetWall _wall;
     private double _climb;         // 目前離地面多遠
-    private int _climbPhase;       // 0 爬出去、1 停著看風景、2 爬回來
-    private bool _moving, _wallRight;
+    private int _climbPhase;       // 0 爬上去、1 停著看風景、2 爬下來
+    private bool _moving;
     private PetAction _last = PetAction.Idle;
+
+    // 跳到另一個平面
+    private bool _hop;
+    private int _hopTo;
+    private double _hopFromX, _hopFromY, _hopToX, _hopY;
 
     public PetBrain(int? seed = null) => _rng = seed is int s ? new Random(s) : new Random();
 
@@ -40,11 +42,12 @@ public sealed class PetBrain
     public double Y { get; private set; }
 
     public PetAction Action => _action;
+    public int PlatformId => _plat.Id;
 
     /// <summary>開始喵叫的那一刻觸發，用來播放聲音。</summary>
     public event Action? Meowed;
 
-    public PetPose Pose => new(_action, _t, _facing, _lift, _travel, _wall.Side, _moving);
+    public PetPose Pose => new(_action, _t, _facing, _action == PetAction.Climb ? _climb : _lift, _travel, 1, _moving);
 
     /// <summary>靜止的動作不需要畫得那麼頻繁，藉此省電。</summary>
     public int SuggestedFps => _action switch
@@ -56,27 +59,44 @@ public sealed class PetBrain
 
     public void SetStage(PetStage stage, bool reset = false)
     {
+        if (stage.Platforms.Count == 0) return;
         _stage = stage;
         if (reset)
         {
-            X = stage.X0 + (stage.X1 - stage.X0) * (0.3 + _rng.NextDouble() * 0.4);
+            _plat = stage.Platforms[_rng.Next(stage.Platforms.Count)];
+            X = _plat.X0 + (_plat.X1 - _plat.X0) * (0.3 + _rng.NextDouble() * 0.4);
+            _hop = false;
             Begin(PetAction.Idle, 1.2);
+        }
+
+        if (Find(_plat.Id) is { } same) _plat = same;
+        else if (!_hop)
+        {
+            // 腳下的卡片不見了（被捲走或關掉），跳到最近的落腳處
+            var near = stage.Platforms.MinBy(p => Math.Abs(p.Y - Y));
+            StartHop(near, Math.Clamp(X, near.X0, Math.Max(near.X0, near.X1)));
+        }
+        if (_hop && Find(_hopTo) is null)
+        {
+            var near = stage.Platforms.MinBy(p => Math.Abs(p.Y - Y));
+            _hopTo = near.Id;
+            _hopToX = Math.Clamp(_hopToX, near.X0, Math.Max(near.X0, near.X1));
         }
         Place();
     }
 
+    private PetPlatform? Find(int id)
+    {
+        foreach (var p in _stage.Platforms)
+            if (p.Id == id) return p;
+        return null;
+    }
+
     private void Place()
     {
-        if (_action == PetAction.Climb)
-        {
-            X = _wall.X;
-            Y = _stage.FloorY + _wall.Dir * _climb;
-        }
-        else
-        {
-            X = Math.Clamp(X, _stage.X0, Math.Max(_stage.X0, _stage.X1));
-            Y = _stage.FloorY;
-        }
+        if (_hop) { Y = _hopY; return; }
+        X = Math.Clamp(X, _plat.X0, Math.Max(_plat.X0, _plat.X1));
+        Y = _action == PetAction.Climb ? _plat.Y - _climb : _plat.Y;
     }
 
     public void Update(double dt, DateTime now)
@@ -105,14 +125,31 @@ public sealed class PetBrain
             }
             case PetAction.Jump:
             {
-                double k = Math.Clamp((_t - JumpCrouch) / JumpAir, 0, 1);
-                _lift = 4 * JumpHeight * k * (1 - k);
-                if (k is > 0 and < 1)
+                double k = Math.Clamp((_t - JumpCrouch) / _air, 0, 1);
+                if (_hop)
                 {
-                    double nx = X + _facing * 62 * dt;
-                    if (nx >= _stage.X0 && nx <= _stage.X1) X = nx;
+                    // 從一個平面沿拋物線跳到另一個平面；目的地會跟著版面即時更新
+                    double toY = Find(_hopTo)?.Y ?? _hopFromY;
+                    double e = k * k * (3 - 2 * k);
+                    X = _hopFromX + (_hopToX - _hopFromX) * e;
+                    _hopY = _hopFromY + (toY - _hopFromY) * e;
+                    _lift = 4 * (JumpHeight + Math.Abs(toY - _hopFromY) * 0.12) * k * (1 - k);
+                    if (k >= 1)
+                    {
+                        _hop = false;
+                        _plat = Find(_hopTo) ?? _plat;
+                    }
                 }
-                if (_t >= _duration) Next(now);
+                else
+                {
+                    _lift = 4 * JumpHeight * k * (1 - k);
+                    if (k is > 0 and < 1)
+                    {
+                        double nx = X + _facing * 62 * dt;
+                        if (nx >= _plat.X0 && nx <= _plat.X1) X = nx;
+                    }
+                }
+                if (_t >= _duration) { _hop = false; Next(now); }
                 break;
             }
             case PetAction.Climb:
@@ -122,21 +159,19 @@ public sealed class PetBrain
                 if (_climbPhase == 0)
                 {
                     _climb += step; _travel += step;
-                    if (_climb >= _duration) { _climb = _duration; _climbPhase = 1; _t = 0; }
+                    if (_climb >= TreeHeight) { _climb = TreeHeight; _climbPhase = 1; _t = 0; }
                 }
                 else if (_climbPhase == 1)
                 {
-                    if (_t > 1.6) _climbPhase = 2;
+                    if (_t > 2.2) _climbPhase = 2;
                 }
                 else
                 {
                     _climb -= step; _travel += step;
                     if (_climb <= 0)
                     {
-                        // 回到地面，轉身離開牆邊
                         _climb = 0;
-                        _facing = _wallRight ? -1 : 1;
-                        X = _wallRight ? _stage.X1 : _stage.X0;
+                        _facing = -1;
                         Begin(PetAction.Idle, 0.8);
                     }
                 }
@@ -159,9 +194,22 @@ public sealed class PetBrain
         if (a == PetAction.Meow) Meowed?.Invoke();
     }
 
+    private void StartHop(PetPlatform to, double toX)
+    {
+        _hop = true;
+        _hopTo = to.Id;
+        _hopFromX = X;
+        _hopFromY = _hopY = Y;
+        _hopToX = toX;
+        double dist = Math.Sqrt((toX - X) * (toX - X) + (to.Y - Y) * (to.Y - Y));
+        _air = Math.Clamp(dist / 300, 0.45, 0.95);
+        if (Math.Abs(toX - X) > 4) _facing = toX > X ? 1 : -1;
+        Begin(PetAction.Jump, JumpCrouch + _air + JumpLand);
+    }
+
     private void WalkTo(double x, PetAction then)
     {
-        _targetX = Math.Clamp(x, _stage.X0, Math.Max(_stage.X0, _stage.X1));
+        _targetX = Math.Clamp(x, _plat.X0, Math.Max(_plat.X0, _plat.X1));
         _afterWalk = then;
         _facing = _targetX >= X ? 1 : -1;
         Begin(PetAction.Walk, 0);
@@ -171,9 +219,10 @@ public sealed class PetBrain
     {
         switch (_afterWalk)
         {
+            // 道具（碗、抓柱、跳台）都出現在貓的右前方，所以到定點後一律面向右
             case PetAction.Climb:
-                _climb = 0; _climbPhase = 0; _travel = 0;
-                Begin(PetAction.Climb, _wall.Length);   // 攀爬時 _duration 當作要爬的距離
+                _facing = 1; _climb = 0; _climbPhase = 0; _travel = 0;
+                Begin(PetAction.Climb, 0);
                 _moving = true;
                 break;
             case PetAction.Eat: _facing = 1; Begin(PetAction.Eat, 4.6); break;
@@ -186,58 +235,64 @@ public sealed class PetBrain
     /// <summary>一個動作做完，挑下一個。剛做過的不會馬上重複。</summary>
     private void Next(DateTime now)
     {
-        double width = _stage.X1 - _stage.X0;
+        double width = _plat.X1 - _plat.X0;
         bool night = now.Hour < 6;
-        var options = new List<(PetAction a, double w)>
+        bool canHop = _stage.Platforms.Count > 1;
+        var options = new List<(PetAction a, double w, bool hop)>
         {
-            (PetAction.Idle, 10), (PetAction.Groom, 14), (PetAction.Meow, 8), (PetAction.Sleep, night ? 60 : 4),
+            (PetAction.Idle, 10, false), (PetAction.Groom, 14, false), (PetAction.Meow, 8, false),
+            (PetAction.Sleep, night ? 60 : 4, false),
         };
         if (width > 30)
         {
-            options.Add((PetAction.Walk, 30));
-            options.Add((PetAction.Jump, 11));
+            options.Add((PetAction.Walk, 26, false));
+            options.Add((PetAction.Jump, 8, false));
         }
         if (width > 90)
         {
-            options.Add((PetAction.Eat, 9));
-            options.Add((PetAction.Scratch, 10));
+            options.Add((PetAction.Eat, 9, false));
+            options.Add((PetAction.Scratch, 10, false));
+            options.Add((PetAction.Climb, 10, false));
         }
-        if (_stage.LeftWall is { Length: > 40 } || _stage.RightWall is { Length: > 40 }) options.Add((PetAction.Climb, 11));
-        options.RemoveAll(o => o.a == _last && o.a != PetAction.Walk);
+        // 常常換地方，才會走遍上、中、下各區
+        if (canHop) options.Add((PetAction.Jump, 24, true));
+        options.RemoveAll(o => o.a == _last && o.a != PetAction.Walk && !o.hop);
 
         double total = options.Sum(o => o.w), pick = _rng.NextDouble() * total;
-        var choice = PetAction.Idle;
-        foreach (var (a, w) in options)
+        var choice = options[0];
+        foreach (var o in options)
         {
-            if ((pick -= w) <= 0) { choice = a; break; }
+            if ((pick -= o.w) <= 0) { choice = o; break; }
         }
-        _last = choice;
+        _last = choice.hop ? PetAction.Walk : choice.a;
 
-        switch (choice)
+        if (choice.hop)
+        {
+            var others = _stage.Platforms.Where(p => p.Id != _plat.Id).ToList();
+            var to = others[_rng.Next(others.Count)];
+            // 盡量落在正上方或正下方附近，跳起來比較自然
+            double span = Math.Max(0, to.X1 - to.X0);
+            double tx = Math.Clamp(X + (_rng.NextDouble() - 0.5) * 120, to.X0, to.X0 + span);
+            StartHop(to, tx);
+            return;
+        }
+
+        switch (choice.a)
         {
             case PetAction.Walk:
-                WalkTo(_stage.X0 + _rng.NextDouble() * width, PetAction.Idle);
+                WalkTo(_plat.X0 + _rng.NextDouble() * width, PetAction.Idle);
                 break;
             case PetAction.Jump:
                 if (_rng.Next(2) == 0) _facing = -_facing;
-                Begin(PetAction.Jump, JumpCrouch + JumpAir + JumpLand);
+                _air = 0.52;
+                Begin(PetAction.Jump, JumpCrouch + _air + JumpLand);
                 break;
             case PetAction.Eat:
             case PetAction.Scratch:
-            {
-                // 碗和抓柱會出現在貓的前方，所以要留一點空間
-                double x = _stage.X0 + 10 + _rng.NextDouble() * Math.Max(0, width - 80);
-                WalkTo(x, choice);
-                break;
-            }
             case PetAction.Climb:
-            {
-                bool right = _stage.RightWall is { Length: > 40 } && (_stage.LeftWall is not { Length: > 40 } || _rng.Next(2) == 0);
-                _wallRight = right;
-                _wall = right ? _stage.RightWall!.Value : _stage.LeftWall!.Value;
-                WalkTo(right ? _stage.X1 : _stage.X0, PetAction.Climb);
+                // 右邊要留空間給道具
+                WalkTo(_plat.X0 + 6 + _rng.NextDouble() * Math.Max(0, width - 76), choice.a);
                 break;
-            }
             case PetAction.Groom: Begin(PetAction.Groom, 3 + _rng.NextDouble() * 2); break;
             case PetAction.Meow: Begin(PetAction.Meow, 1.7); break;
             case PetAction.Sleep: Begin(PetAction.Sleep, night ? 60 + _rng.NextDouble() * 60 : 14 + _rng.NextDouble() * 12); break;
