@@ -126,6 +126,60 @@
    "height": 492,
    "facing": 1,
    "size": 61
+  },
+  "walk_1": {
+   "file": "walk_1.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
+  },
+  "walk_2": {
+   "file": "walk_2.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
+  },
+  "walk_3": {
+   "file": "walk_3.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
+  },
+  "walk_4": {
+   "file": "walk_4.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
+  },
+  "walk_5": {
+   "file": "walk_5.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
+  },
+  "walk_6": {
+   "file": "walk_6.png",
+   "width": 454,
+   "height": 411,
+   "facing": 1,
+   "size": 58,
+   "anchorX": 227,
+   "anchorY": 409
   }
  },
  "actions": {
@@ -138,11 +192,16 @@
   },
   "Walk": {
    "frames": [
-    "walk"
+    "walk_1",
+    "walk_2",
+    "walk_3",
+    "walk_4",
+    "walk_5",
+    "walk_6"
    ],
-   "fps": 6,
-   "bob": 3,
-   "rock": 4
+   "fps": 0,
+   "bob": 0,
+   "rock": 0
   },
   "Jump": {
    "frames": [

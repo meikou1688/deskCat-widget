@@ -52,7 +52,7 @@ public sealed class SpritePainter
 
     private readonly Manifest _m;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private string _cur = "", _prev = "";
+    private string _cur = "", _prev = "", _curKey = "";
     private double _switchedAt = -10;
     private int _prevFlip = 1;
 
@@ -117,13 +117,15 @@ public sealed class SpritePainter
         double lift = p.Action == PetAction.Climb ? 0 : p.Lift;
         double dx = p.Action == PetAction.Climb ? -6 : 0;
 
-        if (name != _cur)
+        // 只有換動作時才淡入淡出；同一個動作裡的逐格畫格直接切換，否則會有殘影
+        if (key != _curKey)
         {
             _prev = _cur;
             _prevFlip = _lastFlip;
-            _cur = name;
+            _curKey = key;
             _switchedAt = now;
         }
+        _cur = name;
         double k = Math.Clamp((now - _switchedAt) / FadeSeconds, 0, 1);
         var sprite = _m.Sprites[name];
         int flip = face * (sprite.Facing >= 0 ? 1 : -1);
