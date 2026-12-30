@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\Pet\PetRenderer.cs" />
-    <Compile Include="..\..\Pet\PetBrain.cs" Condition="Exists('..\..\Pet\PetBrain.cs')" />
+    <Compile Include="..\..\Pet\PetBrain.cs" />
+    <Compile Include="..\..\Pet\PetSprites.cs" />
   </ItemGroup>
 </Project>

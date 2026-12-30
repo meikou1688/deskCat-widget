@@ -84,6 +84,39 @@ internal sealed class WpfCanvas : ICanvas
     public void Line(double x1, double y1, double x2, double y2, string stroke, double strokeWidth) =>
         _dc.DrawLine(P(stroke, strokeWidth), new Point(x1, y1), new Point(x2, y2));
 
+    private static readonly Dictionary<string, ImageSource?> Images = new();
+
+    /// <summary>貓圖放在程式資源的 Assets/cat/ 裡，第一次用到時載入並留在記憶體。</summary>
+    internal static ImageSource? LoadImage(string file)
+    {
+        if (Images.TryGetValue(file, out var img)) return img;
+        try
+        {
+            var info = Application.GetResourceStream(new Uri("Assets/cat/" + file, UriKind.Relative));
+            if (info != null)
+            {
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.StreamSource = info.Stream;
+                bmp.EndInit();
+                bmp.Freeze();
+                img = bmp;
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+        Images[file] = img;
+        return img;
+    }
+
+    public void Image(string file, double x, double y, double w, double h, double opacity = 1)
+    {
+        if (opacity <= 0.01 || LoadImage(file) is not { } img) return;
+        if (opacity < 1) _dc.PushOpacity(opacity);
+        _dc.DrawImage(img, new Rect(x, y, w, h));
+        if (opacity < 1) _dc.Pop();
+    }
+
     public void Text(double x, double y, string text, double size, string color, double opacity = 1)
     {
         if (opacity <= 0.01) return;
@@ -103,6 +136,29 @@ internal sealed class PetView : FrameworkElement
 
     /// <summary>實際畫貓的函式。要換造型時，換成另一個接受相同參數的函式即可，行為與視窗都不用改。</summary>
     public Action<ICanvas, PetPose> Painter { get; set; } = PetRenderer.Draw;
+
+    public PetView()
+    {
+        // 圖片版的貓縮小或在高解析度螢幕放大時，用高品質取樣才不會有鋸齒
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        Painter = LoadSpritePainter() ?? PetRenderer.Draw;
+    }
+
+    /// <summary>有放貓圖和對應表就用圖片畫；沒有、或檔案不齊，就用內建的造型。</summary>
+    private static Action<ICanvas, PetPose>? LoadSpritePainter()
+    {
+        try
+        {
+            var info = Application.GetResourceStream(new Uri("Assets/cat/sprites.json", UriKind.Relative));
+            if (info == null) return null;
+            using var reader = new StreamReader(info.Stream);
+            var painter = SpritePainter.Load(reader.ReadToEnd());
+            if (painter == null || painter.Files.Any(f => WpfCanvas.LoadImage(f) == null)) return null;
+            return painter.Draw;
+        }
+        catch (IOException) { return null; }   // 沒有放貓圖
+        catch (Exception ex) { App.Log(ex); return null; }
+    }
     public double Zoom { get; set; } = 1;
 
     protected override void OnRender(DrawingContext dc)

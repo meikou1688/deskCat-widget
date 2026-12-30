@@ -12,6 +12,8 @@ public interface ICanvas
     void Path(string data, string? fill, string? stroke = null, double strokeWidth = 0);
     void Line(double x1, double y1, double x2, double y2, string stroke, double strokeWidth);
     void Text(double x, double y, string text, double size, string color, double opacity = 1);
+    /// <summary>畫一張圖片。file 是貓圖資料夾裡的檔名。</summary>
+    void Image(string file, double x, double y, double w, double h, double opacity = 1);
 }
 
 public enum PetAction { Idle, Walk, Jump, Groom, Meow, Eat, Scratch, Climb, Sleep }
@@ -102,7 +104,14 @@ public static class PetRenderer
         // 碗畫在貓的前面，頭才會像是埋進碗裡
         if (p.Action == PetAction.Eat) Bowl(c, face * 43, t);
 
-        // 文字不能跟著左右翻轉，所以最後畫
+        Effects(c, p);
+    }
+
+    /// <summary>「喵～」和睡覺的 z。文字不能跟著左右翻轉，所以獨立畫；圖片版的貓也共用。</summary>
+    public static void Effects(ICanvas c, PetPose p)
+    {
+        double t = p.Time;
+        int face = p.Facing >= 0 ? 1 : -1;
         if (p.Action == PetAction.Meow)
         {
             double a = Math.Clamp(1.4 - t, 0, 1) * Math.Clamp(t * 6, 0, 1);
@@ -308,7 +317,7 @@ public static class PetRenderer
     }
 
     /// <summary>貓跳台：一根纏著麻繩的柱子，頂端有一塊平台。baseY 是地面相對於貓的位置。</summary>
-    private static void Tree(ICanvas c, double baseY)
+    public static void Tree(ICanvas c, double baseY)
     {
         double top = baseY - PetBrain.TreeHeight - 44;
         c.Push(11, 0);

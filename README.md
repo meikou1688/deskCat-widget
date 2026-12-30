@@ -73,7 +73,7 @@ makensis /DSRC=. /DPUBLISH=publish-folder /DOUTFILE=DeskWidget-Setup.exe install
 | `WeatherService.cs`、`CalendarService.cs` | 天氣與日曆 |
 | `Elevation.cs` | 系統管理員啟動的排程工作、安裝程式簽章檢查 |
 | `AppInfo.cs` | 版本、版權宣告、改版歷程、第三方元件聲明 |
-| `Pet/` | 會活動的三花貓：造型與動作（`PetRenderer`）、行為（`PetBrain`）、視窗與聲音（`PetWindow`）。換造型只要替換 `PetView.Painter` |
+| `Pet/` | 會活動的三花貓：造型與動作（`PetRenderer`）、行為（`PetBrain`）、視窗與聲音（`PetWindow`）。貓圖放在 `Assets/cat/`（圖片加 `sprites.json` 對應表，由 `PetSprites` 載入），沒有圖時用內建造型 |
 | `installer/` | NSIS 安裝程式腳本與圖片 |
 | `tests/CalTest/` | 日曆解析與天氣的簡易測試 |
 | `tests/PetPreview/` | 把三花貓的動作畫成 SVG 預覽，並模擬 30 分鐘的行為 |

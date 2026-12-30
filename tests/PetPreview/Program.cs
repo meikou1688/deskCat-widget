@@ -7,6 +7,20 @@ using DeskWidget.Pet;
 var outDir = args.Length > 0 ? args[0] : "out";
 Directory.CreateDirectory(outDir);
 
+// 第三個參數給貓圖資料夾（裡面有 sprites.json）時，改用圖片版的貓畫預覽
+Action<ICanvas, PetPose> draw = PetRenderer.Draw;
+SpritePainter? sprites = null;
+if (args.Length > 2)
+{
+    sprites = SpritePainter.Load(File.ReadAllText(Path.Combine(args[2], "sprites.json"))) ?? throw new Exception("sprites.json 內容不完整");
+    foreach (var f in sprites.Files)
+    {
+        if (!File.Exists(Path.Combine(args[2], f))) throw new Exception($"缺少圖片：{f}");
+        File.Copy(Path.Combine(args[2], f), Path.Combine(outDir, f), true);
+    }
+    draw = sprites.Draw;
+}
+
 var actions = new (PetAction a, string name, double dur)[]
 {
     (PetAction.Idle, "idle", 2), (PetAction.Walk, "walk", 1.2), (PetAction.Jump, "jump", 0.7),
@@ -24,7 +38,8 @@ for (int r = 0; r < actions.Length; r++)
         double t = dur * i / 4.0;
         sheet.Push(CW * i + CW / 2, CH * r + CH - 22);
         sheet.Line(-70, a == PetAction.Climb ? Pose(a, t).Lift : 0, 70, a == PetAction.Climb ? Pose(a, t).Lift : 0, "#C9CFDB", 2);
-        PetRenderer.Draw(sheet, Pose(a, t));
+        if (sprites != null) sprites.FixedClock = r * 100 + t;
+        draw(sheet, Pose(a, t));
         sheet.Pop();
     }
 File.WriteAllText(Path.Combine(outDir, "sheet.svg"), sheet.ToString());
@@ -38,7 +53,8 @@ foreach (var (a, name, dur) in actions)
         var c = new SvgCanvas(200, 150, "#F4F6FA");
         c.Push(100, 125);
         if (a != PetAction.Climb) c.Line(-95, 0, 95, 0, "#C9CFDB", 2);
-        PetRenderer.Draw(c, Pose(a, i / 20.0));
+        if (sprites != null) sprites.FixedClock = 1000 + i / 20.0;
+        draw(c, Pose(a, i / 20.0));
         c.Pop();
         File.WriteAllText(Path.Combine(outDir, $"{name}_{i:000}.svg"), c.ToString());
     }
@@ -71,7 +87,8 @@ foreach (var (a, name, dur) in actions)
             var c = new SvgCanvas(400, 560, "#FFFFFF");
             foreach (var pl in stage.Platforms) c.Path($"M 40,{pl.Y} L 360,{pl.Y} L 360,{pl.Y + 70} L 40,{pl.Y + 70} Z", "#EEF1F6", null, 0);
             c.Push(brain.X, brain.Y, 0, 0.72, 0.72);
-            PetRenderer.Draw(c, brain.Pose);
+            if (sprites != null) sprites.FixedClock = t;
+            draw(c, brain.Pose);
             c.Pop();
             File.WriteAllText(Path.Combine(outDir, $"scene_{frame++:0000}.svg"), c.ToString());
         }
@@ -112,5 +129,7 @@ sealed class SvgCanvas : ICanvas
         _sb.Append($"<line x1='{F(x1)}' y1='{F(y1)}' x2='{F(x2)}' y2='{F(y2)}' stroke='{stroke}' stroke-width='{F(sw)}' stroke-linecap='round'/>");
     public void Text(double x, double y, string text, double size, string color, double opacity = 1) =>
         _sb.Append($"<text x='{F(x)}' y='{F(y)}' font-size='{F(size)}' font-weight='bold' font-family='Noto Sans CJK TC, sans-serif' fill='{color}' opacity='{F(opacity)}'>{text}</text>");
+    public void Image(string file, double x, double y, double w, double h, double opacity = 1) =>
+        _sb.Append($"<image href='{file}' x='{F(x)}' y='{F(y)}' width='{F(w)}' height='{F(h)}' opacity='{F(opacity)}'/>");
     public override string ToString() => _sb + "</svg>";
 }

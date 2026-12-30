@@ -32,6 +32,7 @@
     <Compile Remove="tests\**" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\cat\**" />
     <Resource Include="Assets\meow1.wav" />
     <Resource Include="Assets\meow2.wav" />
     <Compile Remove="installer\**" />
