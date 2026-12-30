@@ -112,6 +112,10 @@ public class AppSettings : Observable
 
     private bool _petEnabled = true, _petDesktop, _petSound = true;
     private double _petVolume = 0.4;
+    private bool _topCat = true;
+
+    /// <summary>時間上方那隻固定的飯糰是否顯示。牠負責用對話泡泡告知通知。</summary>
+    public bool TopCat { get => _topCat; set => Set(ref _topCat, value); }
 
     /// <summary>三花貓是否自由活動。關閉時牠只會趴在面板上緣。</summary>
     public bool PetEnabled { get => _petEnabled; set => Set(ref _petEnabled, value); }

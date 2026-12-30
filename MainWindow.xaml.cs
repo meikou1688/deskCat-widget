@@ -38,7 +38,6 @@ public partial class MainWindow : Window
             if (e.PropertyName == nameof(AppSettings.Opacity)) ApplyOpacity();
         };
         _pet = new Pet.PetHost(this, vm);
-        _pet.ActiveChanged += () => StaticCat.Visibility = _pet.Active ? Visibility.Hidden : Visibility.Visible;
         Loaded += (_, _) => _pet.Refresh();
         LayoutUpdated += (_, _) => _petObstaclesDirty = true;
         LocationChanged += (_, _) => RememberBounds();

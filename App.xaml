@@ -33,8 +33,25 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="local:CatMascot">
                         <Image x:Name="img" Source="/Assets/cat/crouch.png" Stretch="Uniform" VerticalAlignment="Bottom"
-                               RenderOptions.BitmapScalingMode="HighQuality" />
+                               RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,1">
+                            <Image.RenderTransform>
+                                <ScaleTransform x:Name="breath" />
+                            </Image.RenderTransform>
+                        </Image>
                         <ControlTemplate.Triggers>
+                            <!-- 固定的貓不走動，只有輕輕的呼吸起伏 -->
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True" Timeline.DesiredFrameRate="15">
+                                        <DoubleAnimation Storyboard.TargetName="breath" Storyboard.TargetProperty="ScaleY"
+                                                         From="1" To="1.025" Duration="0:0:1.6">
+                                            <DoubleAnimation.EasingFunction>
+                                                <SineEase EasingMode="EaseInOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
                             <Trigger Property="Mood" Value="alert">
                                 <Setter TargetName="img" Property="Source" Value="/Assets/cat/beg.png" />
                             </Trigger>

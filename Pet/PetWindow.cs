@@ -217,7 +217,8 @@ public sealed class PetHost
     /// <summary>依目前狀態決定貓要不要出來活動。</summary>
     public void Refresh()
     {
-        bool want = _vm.Settings.PetEnabled && _owner.IsVisible && !_vm.BubbleVisible && _vm.CatMood != "hot";
+        // 通知和過熱警示由時間上方那隻固定的飯糰負責，活動的這隻照常活動、不重複告知
+        bool want = _vm.Settings.PetEnabled && _owner.IsVisible;
         try
         {
             if (want) Start();

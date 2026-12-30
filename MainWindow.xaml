@@ -100,8 +100,10 @@
 
                                     <TextBlock Text="三花貓「飯糰」" Style="{StaticResource Dim}" FontWeight="Bold" Margin="0,12,0,0" />
                                     <WrapPanel>
-                                        <CheckBox Style="{StaticResource Check}" Content="讓貓自由活動" IsChecked="{Binding Settings.PetEnabled}"
-                                                  ToolTip="走動、跳、舔毛、喵叫、吃飯、爬、磨爪、睡覺。關閉後牠只會趴在面板上緣。" />
+                                        <CheckBox Style="{StaticResource Check}" Content="時間上方的飯糰" IsChecked="{Binding Settings.TopCat}"
+                                                  ToolTip="固定待在時間上方，有通知或溫度過高時由牠告訴你。" />
+                                        <CheckBox Style="{StaticResource Check}" Content="會活動的飯糰" IsChecked="{Binding Settings.PetEnabled}"
+                                                  ToolTip="在面板裡走動、跳、舔毛、喵叫、吃飯糰、爬、磨爪、睡覺。" />
                                         <CheckBox Style="{StaticResource Check}" Content="在整個桌面活動" IsChecked="{Binding Settings.PetDesktop}"
                                                   IsEnabled="{Binding Settings.PetEnabled}"
                                                   ToolTip="不勾選時在面板裡的卡片之間活動。滑鼠靠近時貓會變透明，不會擋住點擊。" />
@@ -476,7 +478,7 @@
         </Border>
 
         <!-- 飯糰待在面板上緣，腳踩在邊上 -->
-        <Grid x:Name="StaticCat">
+        <Grid x:Name="StaticCat" Visibility="{Binding Settings.TopCat, Converter={StaticResource BoolVis}}">
             <local:CatMascot Mood="{Binding CatMood}" Width="112" Height="98" HorizontalAlignment="Left" VerticalAlignment="Top"
                              Margin="30,33,0,0" ToolTip="我是飯糰，有通知時我會告訴你喵。" />
         </Grid>
