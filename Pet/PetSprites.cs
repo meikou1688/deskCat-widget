@@ -29,6 +29,8 @@ public sealed class SpritePainter
         public string[] Frames { get; set; } = Array.Empty<string>();
         /// <summary>每秒換幾張圖。</summary>
         public double Fps { get; set; } = 4;
+        /// <summary>播放方式：loop 循環、once 播一次後停在最後一張、pingpong 來回播放。</summary>
+        public string Loop { get; set; } = "loop";
         /// <summary>上下起伏的幅度。</summary>
         public double Bob { get; set; }
         /// <summary>左右搖晃的角度。</summary>
@@ -101,7 +103,7 @@ public sealed class SpritePainter
             else anim = _m.Actions["Idle"];
         }
 
-        int index = anim.Frames.Length == 1 ? 0 : (int)(p.Time * anim.Fps) % anim.Frames.Length;
+        int index = FrameIndex(anim, p.Action == PetAction.Walk && anim.Fps <= 0 ? p.Travel / 9 : p.Time * Math.Max(anim.Fps, 0.01));
         string name = anim.Frames[index];
 
         // 起伏與搖晃：走路時跟著移動距離，其他動作跟著時間
@@ -137,6 +139,20 @@ public sealed class SpritePainter
     }
 
     private int _lastFlip = 1;
+
+    private static int FrameIndex(Anim anim, double position)
+    {
+        int n = anim.Frames.Length, i = (int)Math.Max(0, position);
+        if (n <= 1) return 0;
+        switch (anim.Loop.ToLowerInvariant())
+        {
+            case "once": return Math.Min(i, n - 1);
+            case "pingpong":
+                int period = 2 * n - 2, k = i % period;
+                return k < n ? k : period - k;
+            default: return i % n;
+        }
+    }
 
     private static void Blit(ICanvas c, Sprite s, double x, double y, double rotate, int flip, double stretchY, double opacity)
     {
