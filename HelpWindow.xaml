@@ -58,6 +58,10 @@
             <TextBlock Style="{StaticResource P}"
                        Text="在「提醒」寫下內容和時間（例如 14:30），或寫數字代表幾分鐘後，勾選「每天」可以每天重複。時間到、行程快開始或溫度過高時，三花貓會冒出對話泡泡。「知道了」關閉，「延後 5 分」會在五分鐘後再提醒一次。小工具隱藏時，貓會改在畫面右下角出現。" />
 
+            <TextBlock Text="三花貓" Style="{StaticResource Sub}" />
+            <TextBlock Style="{StaticResource P}"
+                       Text="三花貓會在面板上緣走動、跳躍、舔毛、喵喵叫、吃飯、磨爪、睡覺，也會爬到面板兩側。牠不會擋住滑鼠點擊。在設定的「三花貓」可以改成在整個桌面活動、調整喵叫聲的音量或靜音，也可以關閉自由活動，讓牠只趴在面板上緣。有通知或溫度過高時，牠會回到面板上緣告訴你；小工具隱藏時牠會停止活動。" />
+
             <TextBlock Text="Google 日曆" Style="{StaticResource Sub}" />
             <TextBlock Style="{StaticResource P}"
                        Text="在 Google 日曆網頁版開啟「設定」，點左側你的日曆，到「整合日曆」複製「iCal 格式的私人網址」，貼到小工具設定的 Google 日曆欄位再按「連接」。這個網址等同密碼，只會加密後存在這台電腦，請不要給別人。小工具只會讀取行程，不會修改日曆。" />

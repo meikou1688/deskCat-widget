@@ -1,0 +1,110 @@
+using System.Globalization;
+using System.Text;
+using DeskWidget.Pet;
+
+// 把每個動作畫成 SVG，方便在沒有 Windows 的環境檢查造型。
+// 用法：PetPreview <輸出資料夾>
+var outDir = args.Length > 0 ? args[0] : "out";
+Directory.CreateDirectory(outDir);
+
+var actions = new (PetAction a, string name, double dur)[]
+{
+    (PetAction.Idle, "idle", 2), (PetAction.Walk, "walk", 1.2), (PetAction.Jump, "jump", 0.7),
+    (PetAction.Groom, "groom", 1.8), (PetAction.Meow, "meow", 1.4), (PetAction.Eat, "eat", 2.1),
+    (PetAction.Scratch, "scratch", 1.2), (PetAction.Climb, "climb", 1.2), (PetAction.Sleep, "sleep", 4),
+};
+
+// 一張總表：每個動作取 4 個瞬間
+const int CW = 150, CH = 130;
+var sheet = new SvgCanvas(CW * 4, CH * actions.Length, "#F4F6FA");
+for (int r = 0; r < actions.Length; r++)
+    for (int i = 0; i < 4; i++)
+    {
+        var (a, _, dur) = actions[r];
+        double t = dur * i / 4.0;
+        sheet.Push(CW * i + CW / 2, CH * r + CH - 22);
+        if (a != PetAction.Climb) sheet.Line(-70, 0, 70, 0, "#C9CFDB", 2);
+        else sheet.Line(4, -100, 4, 20, "#C9CFDB", 2);
+        PetRenderer.Draw(sheet, Pose(a, t));
+        sheet.Pop();
+    }
+File.WriteAllText(Path.Combine(outDir, "sheet.svg"), sheet.ToString());
+
+// 每個動作的連續畫格（做 GIF 用）
+foreach (var (a, name, dur) in actions)
+{
+    int n = (int)(dur * 20);
+    for (int i = 0; i < n; i++)
+    {
+        var c = new SvgCanvas(200, 150, "#F4F6FA");
+        c.Push(100, 125);
+        if (a != PetAction.Climb) c.Line(-95, 0, 95, 0, "#C9CFDB", 2); else c.Line(4, -120, 4, 20, "#C9CFDB", 2);
+        PetRenderer.Draw(c, Pose(a, i / 20.0));
+        c.Pop();
+        File.WriteAllText(Path.Combine(outDir, $"{name}_{i:000}.svg"), c.ToString());
+    }
+}
+
+// 模擬一段時間，確認行為切換正常，並輸出一段在面板上活動的畫格
+{
+    var brain = new PetBrain(7);
+    int meows = 0;
+    brain.Meowed += () => meows++;
+    var stage = new PetStage { FloorY = 150, X0 = 60, X1 = 340, RightWall = new PetWall(362, -1, 1, 110), LeftWall = new PetWall(38, 1, 1, 110) };
+    brain.SetStage(stage, reset: true);
+    var seen = new Dictionary<PetAction, double>();
+    var now = new DateTime(2026, 1, 1, 14, 0, 0);
+    int frame = 0;
+    double sceneLen = args.Length > 1 ? double.Parse(args[1], CultureInfo.InvariantCulture) : 0;
+    for (double t = 0; t < 1800; t += 1 / 15.0)
+    {
+        brain.Update(1 / 15.0, now);
+        seen[brain.Action] = seen.GetValueOrDefault(brain.Action) + 1 / 15.0;
+        if (double.IsNaN(brain.X) || brain.X < 30 || brain.X > 370) throw new Exception($"貓跑出範圍：{brain.X}");
+        if (t < sceneLen)
+        {
+            var c = new SvgCanvas(400, 300, "#DDE6F2");
+            c.Path("M 38,150 L 362,150 L 362,300 L 38,300 Z", "#FFFFFF", "#C9CFDB", 2);
+            c.Push(brain.X, brain.Y);
+            PetRenderer.Draw(c, brain.Pose);
+            c.Pop();
+            File.WriteAllText(Path.Combine(outDir, $"scene_{frame++:0000}.svg"), c.ToString());
+        }
+    }
+    foreach (var kv in seen.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Key,-8} {kv.Value / 18:0.0}%");
+    Console.WriteLine($"meows {meows}");
+    foreach (PetAction a in Enum.GetValues<PetAction>())
+        if (!seen.ContainsKey(a)) throw new Exception($"30 分鐘內沒有出現動作：{a}");
+}
+
+static PetPose Pose(PetAction a, double t)
+{
+    double lift = 0, travel = 0;
+    if (a == PetAction.Jump) { double k = Math.Clamp((t - 0.12) / 0.5, 0, 1); lift = 4 * 26 * k * (1 - k); }
+    if (a == PetAction.Walk) travel = t * 45;
+    if (a == PetAction.Climb) travel = t * 30;
+    return new PetPose(a, t, 1, lift, travel, 1, true);
+}
+
+sealed class SvgCanvas : ICanvas
+{
+    private readonly StringBuilder _sb = new();
+    private static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    public SvgCanvas(int w, int h, string bg)
+    {
+        _sb.Append($"<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}'>");
+        _sb.Append($"<rect width='{w}' height='{h}' fill='{bg}'/>");
+    }
+    public void Push(double tx, double ty, double r = 0, double sx = 1, double sy = 1) =>
+        _sb.Append($"<g transform='translate({F(tx)} {F(ty)}) rotate({F(r)}) scale({F(sx)} {F(sy)})'>");
+    public void Pop() => _sb.Append("</g>");
+    public void Ellipse(double cx, double cy, double rx, double ry, string? fill, string? stroke = null, double sw = 0, double opacity = 1) =>
+        _sb.Append($"<ellipse cx='{F(cx)}' cy='{F(cy)}' rx='{F(rx)}' ry='{F(ry)}' fill='{fill ?? "none"}' stroke='{stroke ?? "none"}' stroke-width='{F(sw)}' opacity='{F(opacity)}'/>");
+    public void Path(string d, string? fill, string? stroke = null, double sw = 0) =>
+        _sb.Append($"<path d='{d}' fill='{fill ?? "none"}' stroke='{stroke ?? "none"}' stroke-width='{F(sw)}' stroke-linecap='round' stroke-linejoin='round'/>");
+    public void Line(double x1, double y1, double x2, double y2, string stroke, double sw) =>
+        _sb.Append($"<line x1='{F(x1)}' y1='{F(y1)}' x2='{F(x2)}' y2='{F(y2)}' stroke='{stroke}' stroke-width='{F(sw)}' stroke-linecap='round'/>");
+    public void Text(double x, double y, string text, double size, string color, double opacity = 1) =>
+        _sb.Append($"<text x='{F(x)}' y='{F(y)}' font-size='{F(size)}' font-weight='bold' font-family='Noto Sans CJK TC, sans-serif' fill='{color}' opacity='{F(opacity)}'>{text}</text>");
+    public override string ToString() => _sb + "</svg>";
+}

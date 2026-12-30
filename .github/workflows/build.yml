@@ -45,12 +45,28 @@ jobs:
         continue-on-error: true
         run: dotnet run --project tests/CalTest/CalTest.csproj
 
+      - name: 測試三花貓的行為
+        shell: pwsh
+        run: dotnet run --project tests/PetPreview/PetPreview.csproj -c Release -- out/pet-preview
+
       - name: 在 Windows 上試跑
         shell: pwsh
         continue-on-error: true
         run: |
           $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
-          Start-Sleep -Seconds 25
+          New-Item -ItemType Directory -Force out/smoke | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          # 每隔幾秒擷取一次畫面，可以看出三花貓有沒有在動
+          foreach ($i in 1..5) {
+            Start-Sleep -Seconds 5
+            try {
+              $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+              $bmp.Save("$PWD/out/smoke/screen$i.png")
+            } catch { Write-Host "無法擷取畫面：$_" }
+          }
           $log = Join-Path $env:APPDATA 'DeskWidget\error.log'
           New-Item -ItemType Directory -Force out/smoke | Out-Null
           try {

@@ -1,0 +1,371 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Media;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace DeskWidget.Pet;
+
+/// <summary>把 PetRenderer 的畫圖指令轉成 WPF 的繪圖呼叫。</summary>
+internal sealed class WpfCanvas : ICanvas
+{
+    private static readonly Dictionary<string, Brush> Brushes = new();
+    private static readonly Dictionary<(string, double), Pen> Pens = new();
+    private static readonly Dictionary<string, Geometry> Geometries = new();
+    private static readonly Typeface Face = new(new FontFamily("Microsoft JhengHei UI, Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+    private readonly DrawingContext _dc;
+    private readonly double _dpi;
+
+    public WpfCanvas(DrawingContext dc, double pixelsPerDip)
+    {
+        _dc = dc;
+        _dpi = pixelsPerDip;
+    }
+
+    private static Brush? B(string? hex)
+    {
+        if (hex == null) return null;
+        if (!Brushes.TryGetValue(hex, out var b))
+        {
+            b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            Brushes[hex] = b;
+        }
+        return b;
+    }
+
+    private static Pen? P(string? hex, double width)
+    {
+        if (hex == null || width <= 0) return null;
+        // 會變動的線寬只有少數幾種，快取不會無限增加
+        if (!Pens.TryGetValue((hex, width), out var p))
+        {
+            p = new Pen(B(hex), width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+            p.Freeze();
+            if (Pens.Count < 200) Pens[(hex, width)] = p;
+        }
+        return p;
+    }
+
+    public void Push(double tx, double ty, double rotateDeg = 0, double sx = 1, double sy = 1)
+    {
+        var m = Matrix.Identity;
+        m.Scale(sx, sy);
+        m.Rotate(rotateDeg);
+        m.Translate(tx, ty);
+        _dc.PushTransform(new MatrixTransform(m));
+    }
+
+    public void Pop() => _dc.Pop();
+
+    public void Ellipse(double cx, double cy, double rx, double ry, string? fill, string? stroke = null, double strokeWidth = 0, double opacity = 1)
+    {
+        if (opacity < 1) _dc.PushOpacity(Math.Max(0, opacity));
+        _dc.DrawEllipse(B(fill), P(stroke, strokeWidth), new Point(cx, cy), rx, ry);
+        if (opacity < 1) _dc.Pop();
+    }
+
+    public void Path(string data, string? fill, string? stroke = null, double strokeWidth = 0)
+    {
+        if (!Geometries.TryGetValue(data, out var g))
+        {
+            g = Geometry.Parse(data);
+            g.Freeze();
+            // 頭部等固定形狀會重複使用；隨動作變化的路徑（尾巴）不放進快取
+            if (Geometries.Count < 64 && !data.Contains(" Q ")) Geometries[data] = g;
+        }
+        _dc.DrawGeometry(B(fill), P(stroke, strokeWidth), g);
+    }
+
+    public void Line(double x1, double y1, double x2, double y2, string stroke, double strokeWidth) =>
+        _dc.DrawLine(P(stroke, strokeWidth), new Point(x1, y1), new Point(x2, y2));
+
+    public void Text(double x, double y, string text, double size, string color, double opacity = 1)
+    {
+        if (opacity <= 0.01) return;
+        var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face, size, B(color), _dpi);
+        _dc.PushOpacity(Math.Min(1, opacity));
+        _dc.DrawText(ft, new Point(x, y - ft.Baseline));
+        _dc.Pop();
+    }
+}
+
+/// <summary>畫出貓目前姿勢的元件。</summary>
+internal sealed class PetView : FrameworkElement
+{
+    public const double W = 240, H = 200, OriginX = 120, OriginY = 150;
+
+    public PetPose Pose { get; set; }
+    public double Zoom { get; set; } = 1;
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var c = new WpfCanvas(dc, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        c.Push(OriginX * Zoom, OriginY * Zoom, 0, Zoom, Zoom);
+        PetRenderer.Draw(c, Pose);
+        c.Pop();
+    }
+}
+
+/// <summary>
+/// 會活動的三花貓。牠住在一個獨立的小視窗裡，滑鼠點擊會直接穿過去，所以不會擋到面板或其他程式的操作。
+/// 小工具隱藏、正在顯示通知或過熱警示時，牠會暫停，把位置讓給面板上緣那隻負責報告的貓。
+/// </summary>
+public sealed class PetHost
+{
+    private readonly MainWindow _owner;
+    private readonly MainViewModel _vm;
+    private readonly PetBrain _brain = new();
+    private readonly DispatcherTimer _timer;
+    private readonly Stopwatch _clock = new();
+    private Window? _window;
+    private PetView? _view;
+    private double _lastTick, _lastDraw;
+    private bool _wasDesktop;
+    private bool _placed;
+    private DateTime _lastMeow = DateTime.MinValue;
+    private readonly byte[]?[] _meows = new byte[]?[2];
+    private SoundPlayer? _player;
+    private int _meowIndex;
+
+    /// <summary>貓是否正在自由活動。變動時面板要顯示或隱藏原本趴著的貓。</summary>
+    public bool Active { get; private set; }
+    public event Action? ActiveChanged;
+
+    public PetHost(MainWindow owner, MainViewModel vm)
+    {
+        _owner = owner;
+        _vm = vm;
+        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+        _timer.Tick += (_, _) => Tick();
+        _brain.Meowed += PlayMeow;
+
+        owner.IsVisibleChanged += (_, _) => Refresh();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.BubbleVisible) or nameof(MainViewModel.CatMood)) Refresh();
+        };
+        vm.Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AppSettings.PetEnabled) or nameof(AppSettings.PetDesktop) or nameof(AppSettings.Topmost)) Refresh();
+        };
+    }
+
+    /// <summary>依目前狀態決定貓要不要出來活動。</summary>
+    public void Refresh()
+    {
+        bool want = _vm.Settings.PetEnabled && _owner.IsVisible && !_vm.BubbleVisible && _vm.CatMood != "hot";
+        try
+        {
+            if (want) Start();
+            else Stop();
+        }
+        catch (Exception ex)
+        {
+            // 貓只是裝飾，出錯時退回原本趴著的貓，不影響小工具其他功能
+            App.Log(ex);
+            Stop();
+        }
+        bool active = want && _window?.IsVisible == true;
+        if (Active != active)
+        {
+            Active = active;
+            ActiveChanged?.Invoke();
+        }
+    }
+
+    public void Close()
+    {
+        _timer.Stop();
+        try { _window?.Close(); } catch { }
+        _window = null;
+        _player?.Dispose();
+    }
+
+    private void Start()
+    {
+        if (_window == null)
+        {
+            _view = new PetView();
+            _window = new Window
+            {
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ShowInTaskbar = false,
+                ShowActivated = false,
+                Focusable = false,
+                IsHitTestVisible = false,
+                ResizeMode = ResizeMode.NoResize,
+                Title = "三花貓",
+                Content = _view,
+                Owner = _owner,
+            };
+            _window.SourceInitialized += (_, _) =>
+            {
+                var hwnd = new WindowInteropHelper(_window).Handle;
+                int style = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE);
+                NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE, style
+                    | NativeMethods.WS_EX_TRANSPARENT | NativeMethods.WS_EX_LAYERED
+                    | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
+            };
+            _placed = false;
+        }
+
+        _window.Topmost = _vm.Settings.PetDesktop || _vm.Settings.Topmost;
+        UpdateStage();
+        MoveWindow();
+        if (!_window.IsVisible) _window.Show();
+        if (!_timer.IsEnabled)
+        {
+            _clock.Restart();
+            _lastTick = _lastDraw = 0;
+            _timer.Start();
+        }
+    }
+
+    private void Stop()
+    {
+        _timer.Stop();
+        _clock.Stop();
+        _window?.Hide();
+    }
+
+    private double Zoom => Math.Clamp(_vm.Settings.Scale, 0.6, 2);
+
+    /// <summary>依面板目前的位置（或整個桌面）算出貓可以走的地面和可以爬的牆。</summary>
+    private void UpdateStage()
+    {
+        double z = Zoom;
+        bool desktop = _vm.Settings.PetDesktop;
+        var stage = new PetStage();
+        if (desktop)
+        {
+            var wa = SystemParameters.WorkArea;
+            stage.FloorY = wa.Bottom;
+            stage.X0 = wa.Left + 34 * z;
+            stage.X1 = wa.Right - 34 * z;
+            double len = Math.Min(280, wa.Height * 0.4);
+            stage.LeftWall = new PetWall(wa.Left, -1, -1, len);
+            stage.RightWall = new PetWall(wa.Right, 1, -1, len);
+        }
+        else
+        {
+            double s = _vm.Settings.Scale;
+            double left = _owner.Left + 14 * s, right = _owner.Left + _owner.ActualWidth - 14 * s;
+            double top = _owner.Top + 128 * s, bottom = _owner.Top + _owner.ActualHeight - 20 * s;
+            stage.FloorY = top;
+            stage.X0 = left + 30 * z;
+            stage.X1 = right - 30 * z;
+            double len = Math.Min(130 * z, bottom - top - 70 * z);
+            double screenLeft = SystemParameters.VirtualScreenLeft, screenRight = screenLeft + SystemParameters.VirtualScreenWidth;
+            // 面板外側要有足夠的空間，貓才會爬下去
+            if (left - screenLeft > 64 * z) stage.LeftWall = new PetWall(left, 1, 1, len);
+            if (screenRight - right > 64 * z) stage.RightWall = new PetWall(right, -1, 1, len);
+        }
+        bool reset = !_placed || desktop != _wasDesktop;
+        _placed = true;
+        _wasDesktop = desktop;
+        _brain.SetStage(stage, reset);
+    }
+
+    private void Tick()
+    {
+        if (_window == null || _view == null) return;
+        try
+        {
+            double now = _clock.Elapsed.TotalSeconds;
+            double dt = now - _lastTick;
+            _lastTick = now;
+
+            UpdateStage();
+            _brain.Update(dt, DateTime.Now);
+
+            // 靜止的動作降低重畫頻率
+            if (now - _lastDraw >= 1.0 / _brain.SuggestedFps - 0.004)
+            {
+                _lastDraw = now;
+                MoveWindow();
+                _view.Pose = _brain.Pose;
+                _view.InvalidateVisual();
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            _vm.Settings.PetEnabled = false;
+        }
+    }
+
+    private void MoveWindow()
+    {
+        if (_window == null || _view == null) return;
+        double z = Zoom;
+        if (Math.Abs(_view.Zoom - z) > 0.001 || double.IsNaN(_window.Width))
+        {
+            _view.Zoom = z;
+            _window.Width = PetView.W * z;
+            _window.Height = PetView.H * z;
+        }
+        double x = Math.Round(_brain.X - PetView.OriginX * z), y = Math.Round(_brain.Y - PetView.OriginY * z);
+        if (_window.Left != x) _window.Left = x;
+        if (_window.Top != y) _window.Top = y;
+    }
+
+    // ───────── 喵叫聲 ─────────
+
+    private void PlayMeow()
+    {
+        var s = _vm.Settings;
+        if (!s.PetSound || s.PetVolume <= 0.01) return;
+        // 至少間隔一段時間，避免太吵
+        if ((DateTime.Now - _lastMeow).TotalSeconds < 40) return;
+        _lastMeow = DateTime.Now;
+        try
+        {
+            _meowIndex = (_meowIndex + 1) % _meows.Length;
+            var wav = _meows[_meowIndex] ??= LoadWav($"Assets/meow{_meowIndex + 1}.wav");
+            if (wav == null) return;
+            var scaled = Scale(wav, s.PetVolume);
+            _player?.Dispose();
+            _player = new SoundPlayer(new MemoryStream(scaled));
+            _player.Play();
+        }
+        catch (Exception ex) { App.Log(ex); }
+    }
+
+    /// <summary>播放一次喵叫聲，讓使用者在設定裡試聽音量。</summary>
+    public void TestMeow()
+    {
+        _lastMeow = DateTime.MinValue;
+        PlayMeow();
+    }
+
+    private static byte[]? LoadWav(string path)
+    {
+        var info = Application.GetResourceStream(new Uri(path, UriKind.Relative));
+        if (info == null) return null;
+        using var ms = new MemoryStream();
+        info.Stream.CopyTo(ms);
+        return ms.ToArray();
+    }
+
+    /// <summary>依音量縮小 16 位元 PCM 的振幅。檔頭固定 44 個位元組（聲音是我們自己產生的）。</summary>
+    private static byte[] Scale(byte[] wav, double volume)
+    {
+        var copy = (byte[])wav.Clone();
+        double gain = volume * volume;   // 聽覺上比較接近線性
+        for (int i = 44; i + 1 < copy.Length; i += 2)
+        {
+            short v = (short)(copy[i] | (copy[i + 1] << 8));
+            v = (short)(v * gain);
+            copy[i] = (byte)(v & 0xFF);
+            copy[i + 1] = (byte)((v >> 8) & 0xFF);
+        }
+        return copy;
+    }
+}

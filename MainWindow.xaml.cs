@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private IntPtr _hwnd;
     private bool _hotkeyRegistered;
+    private readonly Pet.PetHost _pet;
 
     /// <summary>真的要結束程式時設為 true；否則關閉視窗只是隱藏。</summary>
     public bool AllowClose { get; set; }
@@ -36,6 +37,9 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(AppSettings.Opacity)) ApplyOpacity();
         };
+        _pet = new Pet.PetHost(this, vm);
+        _pet.ActiveChanged += () => StaticCat.Visibility = _pet.Active ? Visibility.Hidden : Visibility.Visible;
+        Loaded += (_, _) => _pet.Refresh();
         LocationChanged += (_, _) => RememberBounds();
         SizeChanged += (_, _) => RememberBounds();
     }
@@ -48,6 +52,7 @@ public partial class MainWindow : Window
         Application.Current.Resources["CardBg"] = brush;
     }
 
+    private void TestMeow_Click(object sender, RoutedEventArgs e) => _pet.TestMeow();
     private void BubbleOk_Click(object sender, RoutedEventArgs e) => _vm.DismissBubble();
     private void BubbleSnooze_Click(object sender, RoutedEventArgs e) => _vm.SnoozeBubble();
 
@@ -203,6 +208,7 @@ public partial class MainWindow : Window
             return;
         }
         if (_hotkeyRegistered) NativeMethods.UnregisterHotKey(_hwnd, HotkeyId);
+        _pet.Close();
         try { _help?.Close(); } catch { }
         base.OnClosing(e);
     }

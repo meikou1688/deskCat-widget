@@ -98,6 +98,27 @@
                                         <CheckBox Style="{StaticResource Check}" Content="提醒與通知" IsChecked="{Binding Settings.ShowReminders}" />
                                     </WrapPanel>
 
+                                    <TextBlock Text="三花貓" Style="{StaticResource Dim}" FontWeight="Bold" Margin="0,12,0,0" />
+                                    <WrapPanel>
+                                        <CheckBox Style="{StaticResource Check}" Content="讓貓自由活動" IsChecked="{Binding Settings.PetEnabled}"
+                                                  ToolTip="走動、跳、舔毛、喵叫、吃飯、爬、磨爪、睡覺。關閉後牠只會趴在面板上緣。" />
+                                        <CheckBox Style="{StaticResource Check}" Content="在整個桌面活動" IsChecked="{Binding Settings.PetDesktop}"
+                                                  IsEnabled="{Binding Settings.PetEnabled}"
+                                                  ToolTip="不勾選時只在面板周圍活動。貓不會擋住滑鼠點擊。" />
+                                        <CheckBox Style="{StaticResource Check}" Content="喵叫聲" IsChecked="{Binding Settings.PetSound}" />
+                                    </WrapPanel>
+                                    <Grid Margin="0,2,0,0" IsEnabled="{Binding Settings.PetSound}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="音量" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Slider Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Settings.PetVolume}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="試聽" Padding="10,3" Margin="8,0,0,0"
+                                                Click="TestMeow_Click" />
+                                    </Grid>
+
                                     <TextBlock Text="天氣城市" Style="{StaticResource Dim}" Margin="0,10,0,4" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -455,12 +476,14 @@
         </Border>
 
         <!-- 三花貓趴在面板上緣：頭在外側，兩隻前掌壓在邊上 -->
-        <local:CatMascot Mood="{Binding CatMood}" Width="100" Height="83" HorizontalAlignment="Left" VerticalAlignment="Top"
-                         Margin="34,50,0,0" ToolTip="喵，有通知時我會告訴你。" />
-        <Border Width="22" Height="15" CornerRadius="8" Background="#FFFDF8" BorderBrush="{StaticResource Ink}" BorderThickness="2.5"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="54,121,0,0" />
-        <Border Width="22" Height="15" CornerRadius="8" Background="#FFFDF8" BorderBrush="{StaticResource Ink}" BorderThickness="2.5"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="92,121,0,0" />
+        <Grid x:Name="StaticCat">
+            <local:CatMascot Mood="{Binding CatMood}" Width="100" Height="83" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Margin="34,50,0,0" ToolTip="喵，有通知時我會告訴你。" />
+            <Border Width="22" Height="15" CornerRadius="8" Background="#FFFDF8" BorderBrush="{StaticResource Ink}" BorderThickness="2.5"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="54,121,0,0" />
+            <Border Width="22" Height="15" CornerRadius="8" Background="#FFFDF8" BorderBrush="{StaticResource Ink}" BorderThickness="2.5"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="92,121,0,0" />
+        </Grid>
 
         <!-- 對話泡泡：貓頭右邊、面板上緣上方 8px -->
         <Grid Height="120" VerticalAlignment="Top" Margin="142,0,14,0"

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Pet\PetRenderer.cs" />
+    <Compile Include="..\..\Pet\PetBrain.cs" Condition="Exists('..\..\Pet\PetBrain.cs')" />
+  </ItemGroup>
+</Project>

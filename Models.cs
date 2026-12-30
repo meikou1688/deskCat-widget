@@ -110,6 +110,16 @@ public class AppSettings : Observable
     public bool ShowCalendar { get => _showCalendar; set => Set(ref _showCalendar, value); }
     public bool Sound { get => _sound; set => Set(ref _sound, value); }
 
+    private bool _petEnabled = true, _petDesktop, _petSound = true;
+    private double _petVolume = 0.4;
+
+    /// <summary>三花貓是否自由活動。關閉時牠只會趴在面板上緣。</summary>
+    public bool PetEnabled { get => _petEnabled; set => Set(ref _petEnabled, value); }
+    /// <summary>true 表示在整個桌面活動，false 表示只在面板周圍。</summary>
+    public bool PetDesktop { get => _petDesktop; set => Set(ref _petDesktop, value); }
+    public bool PetSound { get => _petSound; set => Set(ref _petSound, value); }
+    public double PetVolume { get => _petVolume; set => Set(ref _petVolume, Math.Clamp(value, 0, 1)); }
+
     /// <summary>日曆 iCal 網址，經 Windows DPAPI（目前使用者）加密後的 Base64。</summary>
     public string? CalendarUrlProtected { get; set; }
 
