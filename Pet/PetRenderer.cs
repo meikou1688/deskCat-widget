@@ -26,7 +26,11 @@ public record struct PetPose(
     double Lift,        // 離地高度（跳躍時是跳多高，攀爬時是爬多高）
     double Travel,      // 累計移動距離，用來讓腳步和移動速度一致
     int WallSide,       // 保留欄位，目前固定為 +1
-    bool Moving);       // 攀爬或跳躍時是否正在移動
+    bool Moving,        // 攀爬或跳躍時是否正在移動
+    int Phase = 0,      // 攀爬的階段：0 準備、1 往上爬、2 翻上圓盤、3 趴在圓盤上、4 跳下來、5 落地
+    double Dx = 0,      // 攀爬時貓相對於原本站立位置的水平位移
+    int Frame = -1,     // 指定畫格（攀爬時每一步對應一格，腳才不會滑）；-1 表示依時間播放
+    double Fade = 1);   // 道具（貓跳台）的不透明度
 
 /// <summary>三花貓的全身造型與每個動作的畫法。純計算，不依賴任何介面框架。</summary>
 public static class PetRenderer
@@ -48,11 +52,14 @@ public static class PetRenderer
 
         if (p.Action == PetAction.Climb)
         {
-            // 抱著貓跳台的柱子往上爬：頭朝上、腳貼著柱子。Lift 是目前離地面多高
-            Tree(c, p.Lift);
-            c.Push(0, 0, -90);
-            double phase = p.Travel / 5.0;
-            Stand(c, phase, 0, -2, 2, 55, Eyes.Open, Mouth.Smile, Math.Sin(t * 3) * 3, p.Moving ? 1 : 0.15, 0);
+            // 內建造型的簡化版：跳台立在右邊，貓依階段爬上去、坐在上面、再回到地面
+            var g = PetBrain.Tree;
+            c.Push(g.PoleX - 11, 0);
+            Tree(c, 0);
+            c.Pop();
+            c.Push(p.Dx, -p.Lift, p.Phase == 1 ? -90 : 0);
+            if (p.Phase == 1) Stand(c, p.Travel / 5.0, 0, -2, 2, 55, Eyes.Open, Mouth.Smile, 0, 1, 0);
+            else Sit(c, t, groom: false, meow: false);
             c.Pop();
             return;
         }
@@ -319,7 +326,7 @@ public static class PetRenderer
     /// <summary>貓跳台：一根纏著麻繩的柱子，頂端有一塊平台。baseY 是地面相對於貓的位置。</summary>
     public static void Tree(ICanvas c, double baseY)
     {
-        double top = baseY - PetBrain.TreeHeight - 44;
+        double top = baseY - PetBrain.Tree.SurfaceY + 7;
         c.Push(11, 0);
         c.Path($"M -18,{F(baseY)} L 18,{F(baseY)} L 18,{F(baseY - 6)} L -18,{F(baseY - 6)} Z", "#C9A27A", K, 3);
         c.Path($"M -6,{F(baseY - 6)} L 6,{F(baseY - 6)} L 6,{F(top)} L -6,{F(top)} Z", "#E2C59A", K, 3);

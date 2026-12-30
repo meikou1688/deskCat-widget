@@ -15,9 +15,35 @@ public sealed class PetStage
 /// <summary>決定貓現在要做什麼、走到哪裡。純計算，不依賴介面框架，所以可以在任何環境測試。</summary>
 public sealed class PetBrain
 {
-    private const double WalkSpeed = 46, ClimbSpeed = 30, JumpHeight = 28, JumpCrouch = 0.12, JumpLand = 0.16;
-    /// <summary>貓跳台的高度，也就是「爬」這個動作會離開地面多遠。</summary>
-    public const double TreeHeight = 62;
+    private const double WalkSpeed = 46, JumpHeight = 28, JumpCrouch = 0.12, JumpLand = 0.16;
+
+    /// <summary>
+    /// 貓跳台與攀爬圖的實際尺寸（單位和貓圖相同，坐姿貓高約 62），由圖片的對應表提供。
+    /// 攀爬的每個位置都從這些數字算出來，所以換圖或縮放後爪子仍然對得上柱子、身體仍然趴在圓盤上。
+    /// </summary>
+    /// <param name="PoleX">柱子中心線在貓站立位置右邊多遠。</param>
+    /// <param name="SurfaceY">圓盤頂面離地多高，貓趴著時肚子貼在這裡。</param>
+    /// <param name="DiscX">圓盤可趴範圍的中心在貓站立位置右邊多遠。</param>
+    /// <param name="Step">攀爬時每蹬一步身體上升多少（由攀爬圖收腿與伸腿的差距量出）。</param>
+    /// <param name="Reach">攀爬圖從腳底到前爪的高度，用來決定爬到多高時前爪剛好搭上圓盤。</param>
+    public readonly record struct TreeSpec(double PoleX, double SurfaceY, double DiscX, double Step, double Reach);
+
+    public static TreeSpec Tree { get; set; } = new(18, 100, 18, 6.6, 62);
+
+    /// <summary>腳底要爬到多高才換成翻上圓盤的動作。</summary>
+    // 取整數步，腳才不會在最後一步滑動；前爪因此會剛好搭在圓盤上緣或略高一點
+    private static double ClimbTop => Math.Max(1, Math.Ceiling((Tree.SurfaceY - Tree.Reach) / Tree.Step)) * Tree.Step;
+
+    /// <summary>爬跳台時，貓加上跳台在落腳點上方、左右各需要多少空間（給版面判斷哪裡放得下）。</summary>
+    public static (double Up, double Left, double Right) TreeClearance(double discHalfWidth) =>
+        (Math.Max(Tree.SurfaceY + 50, ClimbTop + 92), 32, Tree.DiscX + Math.Max(discHalfWidth, 32));
+
+    private const double ClimbHalfStep = 0.5, ClimbReady = 0.35, ClimbMount = 0.5, ClimbRest = 3.6, ClimbJump = 0.6, ClimbLand = 0.5;
+
+    /// <summary>測試用：依序強制做這些動作，並縮短睡覺和趴著的時間。</summary>
+    public Queue<PetAction> Script { get; } = new();
+    public bool Looping { get; set; }
+    private readonly List<PetAction> _scriptAll = new();
 
     private readonly Random _rng;
     private PetStage _stage = new();
@@ -27,8 +53,8 @@ public sealed class PetBrain
     private int _facing = 1;
     private double _targetX;
     private PetAction _afterWalk = PetAction.Idle;   // 走到定點後要做的事
-    private double _climb;         // 目前離地面多遠
-    private int _climbPhase;       // 0 爬上去、1 停著看風景、2 爬下來
+    private double _climb, _climbDx, _fade = 1;   // 攀爬時貓相對於站立位置的高度與水平位移，以及跳台的不透明度
+    private int _climbPhase, _climbFrame;         // 階段見 PetPose.Phase
     private bool _moving;
     private PetAction _last = PetAction.Idle;
 
@@ -49,7 +75,9 @@ public sealed class PetBrain
     /// <summary>開始喵叫的那一刻觸發，用來播放聲音。</summary>
     public event Action? Meowed;
 
-    public PetPose Pose => new(_action, _t, _facing, _action == PetAction.Climb ? _climb : _lift, _travel, 1, _moving);
+    public PetPose Pose => _action == PetAction.Climb
+        ? new(_action, _t, _facing, _climb, _travel, 1, _moving, _climbPhase, _climbDx, _climbFrame, _fade)
+        : new(_action, _t, _facing, _lift, _travel, 1, _moving);
 
     /// <summary>靜止的動作不需要畫得那麼頻繁，藉此省電。</summary>
     public int SuggestedFps => _action switch
@@ -98,7 +126,7 @@ public sealed class PetBrain
     {
         if (_hop) { Y = _hopY; return; }
         X = Math.Clamp(X, _plat.X0, Math.Max(_plat.X0, _plat.X1));
-        Y = _action == PetAction.Climb ? _plat.Y - _climb : _plat.Y;
+        Y = _plat.Y;   // 攀爬時貓的位移畫在圖裡，落腳點不動，所以不受縮放影響
     }
 
     public void Update(double dt, DateTime now)
@@ -155,35 +183,76 @@ public sealed class PetBrain
                 break;
             }
             case PetAction.Climb:
-            {
-                double step = ClimbSpeed * dt;
-                _moving = _climbPhase != 1;
-                if (_climbPhase == 0)
-                {
-                    _climb += step; _travel += step;
-                    if (_climb >= TreeHeight) { _climb = TreeHeight; _climbPhase = 1; _t = 0; }
-                }
-                else if (_climbPhase == 1)
-                {
-                    if (_t > 2.2) _climbPhase = 2;
-                }
-                else
-                {
-                    _climb -= step; _travel += step;
-                    if (_climb <= 0)
-                    {
-                        _climb = 0;
-                        _facing = -1;
-                        Begin(PetAction.Idle, 0.8);
-                    }
-                }
+                UpdateClimb();
                 break;
-            }
             default:
                 if (_t >= _duration) Next(now);
                 break;
         }
         Place();
+    }
+
+    private static double Ease(double k) { k = Math.Clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+
+    /// <summary>
+    /// 爬貓跳台的整段動作。每個階段的位置都由跳台的實際尺寸決定：
+    /// 往上爬時一步一格，只有蹬腿的那一瞬間身體才上升，所以抓著柱子的爪子不會滑；
+    /// 爬到前爪搭上圓盤後翻上去趴好；休息完直接從圓盤跳回地面。
+    /// </summary>
+    private void UpdateClimb()
+    {
+        var g = Tree;
+        double top = ClimbTop;
+        _moving = false;
+        _fade = 1;
+        switch (_climbPhase)
+        {
+            case 0:   // 跳台出現，貓先看一眼
+                _fade = Ease(_t / ClimbReady);
+                _climb = 0; _climbDx = 0; _climbFrame = -1;
+                if (_t >= ClimbReady) { _climbPhase = 1; _t = 0; }
+                break;
+            case 1:   // 往上爬：每半步先伸手收腿（身體不動），再蹬腿把身體推上去
+            {
+                double pos = _t / ClimbHalfStep;
+                int k = (int)pos;
+                double u = pos - k;
+                _climb = Math.Min(top, g.Step * (k + Ease((u - 0.5) / 0.45)));
+                _climbFrame = (2 * k + (u >= 0.5 ? 1 : 0)) % 4;
+                _travel = _climb;
+                _moving = true;
+                if (_climb >= top - 0.01 && (u >= 0.97 || k * g.Step >= top)) { _climb = top; _climbPhase = 2; _t = 0; }
+                break;
+            }
+            case 2:   // 前爪搭著圓盤，翻上去
+            {
+                double k = Ease(_t / ClimbMount);
+                _climbFrame = -1;
+                _climbDx = g.DiscX * k;
+                _climb = top + (g.SurfaceY - top) * k + 6 * Math.Sin(k * Math.PI);
+                _moving = true;
+                if (_t >= ClimbMount) { _climb = g.SurfaceY; _climbDx = g.DiscX; _climbPhase = 3; _t = 0; }
+                break;
+            }
+            case 3:   // 趴在圓盤上
+                _climb = g.SurfaceY; _climbDx = g.DiscX;
+                if (_t >= (Looping ? 1.6 : ClimbRest)) { _climbPhase = 4; _t = 0; _facing = -1; }
+                break;
+            case 4:   // 往左下跳回原本站的位置
+            {
+                double k = Math.Clamp(_t / ClimbJump, 0, 1);
+                _climbDx = g.DiscX * (1 - k);
+                _climb = g.SurfaceY * (1 - k * k) + 10 * Math.Sin(k * Math.PI) * (1 - k);
+                _moving = true;
+                if (k >= 1) { _climb = 0; _climbDx = 0; _climbPhase = 5; _t = 0; }
+                break;
+            }
+            default:  // 落地，跳台淡出
+                _climb = 0; _climbDx = 0;
+                _fade = 1 - Ease(_t / ClimbLand);
+                if (_t >= ClimbLand) { _fade = 1; Begin(PetAction.Idle, 0.8); }
+                break;
+        }
     }
 
     private void Begin(PetAction a, double duration)
@@ -232,15 +301,14 @@ public sealed class PetBrain
         {
             // 道具（飯糰、抓柱、跳台）都出現在貓的右前方，所以一律面向右
             case PetAction.Climb:
-                _facing = 1; _climb = 0; _climbPhase = 0; _travel = 0;
+                _facing = 1; _climb = 0; _climbDx = 0; _climbPhase = 0; _climbFrame = -1; _travel = 0; _fade = 0;
                 Begin(PetAction.Climb, 0);
-                _moving = true;
                 break;
             case PetAction.Eat: _facing = 1; Begin(PetAction.Eat, 4.6); break;
             case PetAction.Scratch: _facing = 1; Begin(PetAction.Scratch, 3.4); break;
             case PetAction.Groom: Begin(PetAction.Groom, 3 + _rng.NextDouble() * 2); break;
             case PetAction.Meow: Begin(PetAction.Meow, 1.7); break;
-            case PetAction.Sleep: Begin(PetAction.Sleep, night ? 60 + _rng.NextDouble() * 60 : 14 + _rng.NextDouble() * 12); break;
+            case PetAction.Sleep: Begin(PetAction.Sleep, Looping ? 3 : night ? 60 + _rng.NextDouble() * 60 : 14 + _rng.NextDouble() * 12); break;
             default:
                 // 停在會蓋住內容的地方時不要逗留
                 Begin(PetAction.Idle, CanRestAt(_plat, X) ? 1.2 + _rng.NextDouble() * 2.6 : 0.15);
@@ -305,6 +373,13 @@ public sealed class PetBrain
         foreach (var o in options)
         {
             if ((pick -= o.w) <= 0) { choice = o; break; }
+        }
+        if (Script.Count > 0 || (Looping && _scriptAll.Count > 0))
+        {
+            // 測試模式：照指定的順序做，做完一輪再重來
+            if (_scriptAll.Count == 0) _scriptAll.AddRange(Script);
+            if (Script.Count == 0) foreach (var a in _scriptAll) Script.Enqueue(a);
+            choice = (Script.Dequeue(), 0, false);
         }
         _last = choice.hop ? PetAction.Walk : choice.a;
 

@@ -6,28 +6,32 @@
    "width": 242,
    "height": 176,
    "facing": 1,
-   "size": 44
+   "size": 44,
+   "footGap": 1
   },
   "sleep": {
    "file": "sleep.png",
    "width": 245,
    "height": 180,
    "facing": -1,
-   "size": 45
+   "size": 45,
+   "footGap": 1
   },
   "startled": {
    "file": "startled.png",
    "width": 252,
    "height": 245,
    "facing": -1,
-   "size": 61
+   "size": 61,
+   "footGap": 1
   },
   "beg": {
    "file": "beg.png",
    "width": 202,
    "height": 253,
    "facing": 1,
-   "size": 63
+   "size": 63,
+   "footGap": 1
   },
   "walk_1": {
    "file": "walk_1.png",
@@ -36,7 +40,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -1.5
   },
   "walk_2": {
    "file": "walk_2.png",
@@ -45,7 +50,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -1.5
   },
   "walk_3": {
    "file": "walk_3.png",
@@ -54,7 +60,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -1.5
   },
   "walk_4": {
    "file": "walk_4.png",
@@ -63,7 +70,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -0.5
   },
   "walk_5": {
    "file": "walk_5.png",
@@ -72,7 +80,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -0.5
   },
   "walk_6": {
    "file": "walk_6.png",
@@ -81,7 +90,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 113.5,
-   "anchorY": 204.5
+   "anchorY": 204.5,
+   "footGap": -1.5
   },
   "climb_1": {
    "file": "climb_1.png",
@@ -90,7 +100,8 @@
    "facing": 1,
    "size": 90,
    "anchorX": 120.0,
-   "anchorY": 557.0
+   "anchorY": 557.0,
+   "footGap": 42.0
   },
   "climb_2": {
    "file": "climb_2.png",
@@ -99,7 +110,8 @@
    "facing": 1,
    "size": 90,
    "anchorX": 120.0,
-   "anchorY": 557.0
+   "anchorY": 557.0,
+   "footGap": 13.0
   },
   "climb_3": {
    "file": "climb_3.png",
@@ -108,7 +120,8 @@
    "facing": 1,
    "size": 90,
    "anchorX": 120.0,
-   "anchorY": 557.0
+   "anchorY": 557.0,
+   "footGap": 40.0
   },
   "climb_4": {
    "file": "climb_4.png",
@@ -117,7 +130,8 @@
    "facing": 1,
    "size": 90,
    "anchorX": 120.0,
-   "anchorY": 557.0
+   "anchorY": 557.0,
+   "footGap": 0.0
   },
   "jump_1": {
    "file": "jump_1.png",
@@ -126,7 +140,8 @@
    "facing": 1,
    "size": 84,
    "anchorX": 189.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": -1.0
   },
   "jump_2": {
    "file": "jump_2.png",
@@ -135,7 +150,8 @@
    "facing": 1,
    "size": 84,
    "anchorX": 189.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": 10.0
   },
   "jump_3": {
    "file": "jump_3.png",
@@ -144,7 +160,8 @@
    "facing": 1,
    "size": 84,
    "anchorX": 189.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": 186.0
   },
   "jump_4": {
    "file": "jump_4.png",
@@ -153,7 +170,8 @@
    "facing": 1,
    "size": 84,
    "anchorX": 189.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": 1.0
   },
   "groom_1": {
    "file": "groom_1.png",
@@ -162,7 +180,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 190.0,
-   "anchorY": 420.0
+   "anchorY": 420.0,
+   "footGap": 0.0
   },
   "groom_2": {
    "file": "groom_2.png",
@@ -171,7 +190,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 190.0,
-   "anchorY": 420.0
+   "anchorY": 420.0,
+   "footGap": 0.0
   },
   "groom_3": {
    "file": "groom_3.png",
@@ -180,7 +200,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 190.0,
-   "anchorY": 420.0
+   "anchorY": 420.0,
+   "footGap": 0.0
   },
   "groom_4": {
    "file": "groom_4.png",
@@ -189,7 +210,8 @@
    "facing": 1,
    "size": 58,
    "anchorX": 190.0,
-   "anchorY": 420.0
+   "anchorY": 420.0,
+   "footGap": 0.0
   },
   "face_1": {
    "file": "face_1.png",
@@ -198,7 +220,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": -1.0
   },
   "face_2": {
    "file": "face_2.png",
@@ -207,7 +230,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": -1.0
   },
   "face_3": {
    "file": "face_3.png",
@@ -216,7 +240,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": -1.0
   },
   "face_4": {
    "file": "face_4.png",
@@ -225,7 +250,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": -1.0
   },
   "face_5": {
    "file": "face_5.png",
@@ -234,7 +260,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": -1.0
   },
   "face_6": {
    "file": "face_6.png",
@@ -243,7 +270,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 129.5,
-   "anchorY": 341.0
+   "anchorY": 341.0,
+   "footGap": 0.0
   },
   "eat_1": {
    "file": "eat_1.png",
@@ -252,7 +280,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 180.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": 0.0
   },
   "eat_2": {
    "file": "eat_2.png",
@@ -261,7 +290,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 180.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": 0.0
   },
   "eat_3": {
    "file": "eat_3.png",
@@ -270,7 +300,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 180.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": -1.0
   },
   "eat_4": {
    "file": "eat_4.png",
@@ -279,7 +310,8 @@
    "facing": 1,
    "size": 62,
    "anchorX": 180.5,
-   "anchorY": 453.0
+   "anchorY": 453.0,
+   "footGap": -1.0
   },
   "scratch_1": {
    "file": "scratch_1.png",
@@ -288,7 +320,8 @@
    "facing": 1,
    "size": 56,
    "anchorX": 181.0,
-   "anchorY": 334.0
+   "anchorY": 334.0,
+   "footGap": -1.0
   },
   "scratch_2": {
    "file": "scratch_2.png",
@@ -297,7 +330,8 @@
    "facing": 1,
    "size": 56,
    "anchorX": 181.0,
-   "anchorY": 334.0
+   "anchorY": 334.0,
+   "footGap": 4.0
   },
   "scratch_3": {
    "file": "scratch_3.png",
@@ -306,7 +340,8 @@
    "facing": 1,
    "size": 56,
    "anchorX": 181.0,
-   "anchorY": 334.0
+   "anchorY": 334.0,
+   "footGap": -1.0
   },
   "scratch_4": {
    "file": "scratch_4.png",
@@ -315,7 +350,8 @@
    "facing": 1,
    "size": 56,
    "anchorX": 181.0,
-   "anchorY": 334.0
+   "anchorY": 334.0,
+   "footGap": 1.0
   },
   "top_1": {
    "file": "top_1.png",
@@ -324,7 +360,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   },
   "top_2": {
    "file": "top_2.png",
@@ -333,7 +370,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   },
   "top_3": {
    "file": "top_3.png",
@@ -342,7 +380,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   },
   "top_4": {
    "file": "top_4.png",
@@ -351,7 +390,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   },
   "top_5": {
    "file": "top_5.png",
@@ -360,7 +400,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   },
   "top_6": {
    "file": "top_6.png",
@@ -369,7 +410,8 @@
    "size": 60,
    "facing": 1,
    "anchorX": 117.5,
-   "anchorY": 274.5
+   "anchorY": 274.5,
+   "footGap": 3.5
   }
  },
  "actions": {
@@ -520,14 +562,23 @@
  "props": {
   "tree": {
    "file": "tree.png",
-   "width": 330,
-   "height": 1003,
-   "size": 113,
-   "anchorX": 166.0,
-   "anchorY": 1003.0,
-   "postWidthPx": 181,
-   "note": "單柱貓抓柱。anchorX 是柱子中心線。頂端平台只是裝飾，右側掛著飯糰吊飾。",
+   "width": 696,
+   "height": 954,
+   "size": 100,
+   "anchorX": 349.0,
+   "anchorY": 954.5,
+   "poleLeft": 299.5,
+   "poleRight": 398.5,
+   "surfaceY": 8.0,
+   "discLeft": 14.0,
+   "discRight": 683.0,
+   "note": "T 形貓抓柱，側面平視。surfaceY 已往下加 10 像素，讓貓肚子稍微陷進絨毛。座標都是這張圖的像素。",
    "facing": 1
   }
+ },
+ "climb": {
+  "contactX": 200,
+  "step": 136,
+  "reach": 518.0
  }
 }

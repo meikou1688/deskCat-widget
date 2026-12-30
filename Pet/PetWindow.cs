@@ -130,7 +130,7 @@ internal sealed class WpfCanvas : ICanvas
 /// <summary>畫出貓目前姿勢的元件。</summary>
 internal sealed class PetView : FrameworkElement
 {
-    public const double W = 240, H = 250, OriginX = 120, OriginY = 170;
+    public const double W = 260, H = 300, OriginX = 110, OriginY = 215;
 
     public PetPose Pose { get; set; }
 
@@ -144,6 +144,8 @@ internal sealed class PetView : FrameworkElement
         Painter = LoadSpritePainter() ?? PetRenderer.Draw;
     }
 
+    internal static double DiscHalfWidth { get; private set; } = 22;
+
     /// <summary>有放貓圖和對應表就用圖片畫；沒有、或檔案不齊，就用內建的造型。</summary>
     private static Action<ICanvas, PetPose>? LoadSpritePainter()
     {
@@ -154,6 +156,8 @@ internal sealed class PetView : FrameworkElement
             using var reader = new StreamReader(info.Stream);
             var painter = SpritePainter.Load(reader.ReadToEnd());
             if (painter == null || painter.Files.Any(f => WpfCanvas.LoadImage(f) == null)) return null;
+            if (painter.TreeSpec is { } spec) PetBrain.Tree = spec;
+            DiscHalfWidth = painter.DiscHalfWidth;
             return painter.Draw;
         }
         catch (IOException) { return null; }   // 沒有放貓圖
@@ -202,6 +206,14 @@ public sealed class PetHost
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
         _timer.Tick += (_, _) => Tick();
         _brain.Meowed += PlayMeow;
+
+        // 測試模式：依序強制播放每個動作（先爬跳台），用來逐格檢查接觸點
+        if (Environment.GetEnvironmentVariable("DESKWIDGET_PET_TEST") is { Length: > 0 } test)
+        {
+            _brain.Looping = true;
+            foreach (var name in test.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (Enum.TryParse<PetAction>(name, true, out var a)) _brain.Script.Enqueue(a);
+        }
 
         owner.IsVisibleChanged += (_, _) => Refresh();
         vm.PropertyChanged += (_, e) =>
@@ -312,7 +324,8 @@ public sealed class PetHost
         else
         {
             // 兩端往內縮，貓的身體和尾巴才不會超出卡片的圓角
-            foreach (var (id, r, free, tall) in _owner.PetPlatforms(100 * z, 64 * z, 30 * z, 118 * z, 40 * z))
+            var need = PetBrain.TreeClearance(PetView.DiscHalfWidth);
+            foreach (var (id, r, free, tall) in _owner.PetPlatforms(100 * z, 64 * z, 30 * z, need.Up * z, need.Left * z, need.Right * z))
             {
                 double x0 = _owner.Left + r.Left + 44 * z, x1 = _owner.Left + r.Right - 50 * z;
                 if (x1 - x0 <= 20) continue;

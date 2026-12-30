@@ -37,8 +37,57 @@ for name, s in list(m["sprites"].items()) + list(m.get("props", {}).items()):
     subprocess.run(["convert", os.path.join(src, s["file"]), *fringe, "-filter", "Lanczos", "-resize", f"{w}x{h}!",
                     "-strip", "-define", "png:compression-level=9", os.path.join(dst, s["file"])], check=True)
     s["width"], s["height"] = w, h
-    for k in ("anchorX", "anchorY"):
+    for k in ("anchorX", "anchorY", "poleLeft", "poleRight", "surfaceY", "discLeft", "discRight"):
         if k in s:
             s[k] = round(s[k] * SCALE, 1)
+
+# ---- 量出接觸點，讓程式依圖片的實際內容對位，而不是靠猜的偏移值 ----
+def opaque_rows(path):
+    """回傳 {y: (最左, 最右)}，只算不透明度超過一半的像素。"""
+    txt = subprocess.check_output(["convert", path, "-alpha", "extract", "-threshold", "50%", "txt:-"]).decode()
+    rows = {}
+    for line in txt.splitlines()[1:]:
+        if "white" not in line and "#FFFFFF" not in line:
+            continue
+        xy = line.split(":")[0].split(",")
+        x, y = int(xy[0]), int(xy[1])
+        a, b = rows.get(y, (x, x))
+        rows[y] = (min(a, x), max(b, x))
+    return rows
+
+# 每張圖：腳底（看得到的最低點）離錨點多遠。跳躍圖的畫布包含騰空的高度，從圓盤跳下時要扣掉
+for name, s in m["sprites"].items():
+    rows = opaque_rows(os.path.join(dst, s["file"]))
+    s["footGap"] = round(s.get("anchorY", s["height"]) - (max(rows) + 1), 1)
+
+climb = [m["sprites"][f] for f in m["actions"].get("Climb", {}).get("frames", [])]
+if climb:
+    # 攀爬圖是側面、腹部朝右：下半身最靠右的是後腳（尾巴在左邊），上半身最靠右的是前爪
+    def feet(s):
+        rows = opaque_rows(os.path.join(dst, s["file"]))
+        half = s["height"] * 0.5
+        right = max(b for y, (a, b) in rows.items() if y > half)
+        foot = max(y for y, (a, b) in rows.items() if y > half and b >= right - s["width"] * 0.12)
+        reach_x = max(b for a, b in rows.values())
+        paw = min(y for y, (a, b) in rows.items() if b >= reach_x - s["width"] * 0.04)
+        return right, foot, paw
+    data = [feet(s) for s in climb]
+    ext = max(range(len(data)), key=lambda i: data[i][1])       # 腿伸得最直（腳最低）的那一格
+    tucked = min(range(len(data)), key=lambda i: data[i][1])    # 腿收得最高的那一格
+    anchor = climb[ext].get("anchorY", climb[ext]["height"])
+    m["climb"] = {"contactX": data[ext][0], "step": data[ext][1] - data[tucked][1],
+                  "reach": round(anchor - min(d[2] for d in data), 1)}
+
+tree = m.get("props", {}).get("tree")
+if tree:
+    rows = opaque_rows(os.path.join(dst, tree["file"]))
+    widest = max(b - a for a, b in rows.values())
+    mid = rows[tree["height"] // 2]
+    tree.setdefault("poleLeft", mid[0]); tree.setdefault("poleRight", mid[1])
+    top = min(y for y in rows if rows[y][1] - rows[y][0] >= widest * 0.92)   # 圓盤最寬處的上緣
+    tree.setdefault("surfaceY", top)
+    tree.setdefault("discLeft", rows[top][0]); tree.setdefault("discRight", rows[top][1])
+print("climb:", m.get("climb"), "tree:", {k: tree[k] for k in ("poleLeft", "poleRight", "surfaceY", "discLeft", "discRight")} if tree else None)
+
 json.dump(m, open(os.path.join(dst, "sprites.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(f"{len(m['sprites'])} 張圖匯入 {dst}")

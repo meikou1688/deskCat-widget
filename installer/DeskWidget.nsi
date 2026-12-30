@@ -6,7 +6,7 @@
 !define APPNAME "桌面小工具"
 !define APPID "DeskWidget"
 !ifndef VERSION
-  !define VERSION "0.4.0"
+  !define VERSION "0.4.1"
 !endif
 !define PUBLISHER "Meikou Live Studio"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}"

@@ -20,6 +20,14 @@ public sealed class SpritePainter
         public double? AnchorY { get; set; }
         /// <summary>畫出來的高度（小工具的邏輯單位）。</summary>
         public double Size { get; set; } = 64;
+        /// <summary>腳底（圖裡看得到的最低點）比錨點高多少像素。跳躍圖的畫布含騰空高度時會大於 0。</summary>
+        public double FootGap { get; set; }
+        /// <summary>貓跳台專用（像素）：柱子左右邊緣、圓盤頂面的高度（從圖頂算起）與可趴範圍。</summary>
+        public double? PoleLeft { get; set; }
+        public double? PoleRight { get; set; }
+        public double? SurfaceY { get; set; }
+        public double? DiscLeft { get; set; }
+        public double? DiscRight { get; set; }
         /// <summary>原圖裡貓面向哪一邊：1 右、-1 左。</summary>
         public int Facing { get; set; } = 1;
     }
@@ -41,6 +49,13 @@ public sealed class SpritePainter
         public double Speed { get; set; } = 6;
     }
 
+    private sealed class ClimbInfo
+    {
+        public double ContactX { get; set; }
+        public double Step { get; set; }
+        public double Reach { get; set; }
+    }
+
     private sealed class Manifest
     {
         public string? Name { get; set; }
@@ -48,6 +63,8 @@ public sealed class SpritePainter
         public Dictionary<string, Anim> Actions { get; set; } = new();
         /// <summary>道具圖，例如貓跳台（tree）。沒有提供時用內建的線條畫。</summary>
         public Dictionary<string, Sprite> Props { get; set; } = new();
+        /// <summary>攀爬圖量出來的數值（像素，以攀爬圖為準）：後腳碰到柱子的位置、每蹬一步上升多少、腳底到前爪的高度。</summary>
+        public ClimbInfo? Climb { get; set; }
     }
 
     private const double FadeSeconds = 0.16;
@@ -79,6 +96,34 @@ public sealed class SpritePainter
         return new SpritePainter(m);
     }
 
+    /// <summary>
+    /// 從跳台圖和攀爬圖的實際尺寸，算出攀爬時各個位置（給 PetBrain 用）。
+    /// 柱子的位置是反推的：讓攀爬圖裡後腳碰到的地方剛好落在柱子的左邊緣。
+    /// </summary>
+    public PetBrain.TreeSpec? TreeSpec
+    {
+        get
+        {
+            if (!_m.Props.TryGetValue("tree", out var t) || t.Width <= 0 || t.Height <= 0) return null;
+            if (!_m.Actions.TryGetValue("Climb", out var anim) || anim.Frames.Length == 0) return null;
+            var cat = _m.Sprites[anim.Frames[0]];
+            double ts = t.Size / t.Height, cs = cat.Size / cat.Height;
+            double ax = t.AnchorX ?? t.Width / 2;
+            double poleLeft = ((t.PoleLeft ?? ax - t.Width * 0.14) - ax) * ts;           // 相對於柱子中心（負值）
+            double surface = (t.Height - (t.SurfaceY ?? t.Height * 0.03)) * ts;
+            double discCenter = (((t.DiscLeft ?? 0) + (t.DiscRight ?? t.Width)) / 2 - ax) * ts;
+            double contact = ((_m.Climb?.ContactX ?? cat.Width * 0.82) - (cat.AnchorX ?? cat.Width / 2)) * cs;
+            double step = (_m.Climb?.Step ?? cat.Height * 0.075) * cs;
+            double reach = (_m.Climb?.Reach ?? cat.Height * 0.7) * cs;
+            double poleX = contact - poleLeft - 1.5;   // 後腳壓進柱子一點點，看起來才是抓著
+            return new PetBrain.TreeSpec(poleX, surface, poleX + discCenter, step, reach);
+        }
+    }
+
+    /// <summary>圓盤可趴範圍寬度的一半（和貓圖相同的單位）。</summary>
+    public double DiscHalfWidth =>
+        _m.Props.TryGetValue("tree", out var t) && t.Height > 0 ? ((t.DiscRight ?? t.Width) - (t.DiscLeft ?? 0)) / 2 * (t.Size / t.Height) : 22;
+
     /// <summary>所有會用到的圖片檔名，方便事先檢查檔案都在。</summary>
     public IEnumerable<string> Files => _m.Sprites.Values.Concat(_m.Props.Values).Where(s => s.File.Length > 0).Select(s => s.File).Distinct();
 
@@ -91,21 +136,22 @@ public sealed class SpritePainter
         int face = p.Facing >= 0 ? 1 : -1;
         bool air = p.Action == PetAction.Jump && p.Lift > 1;
 
-        // 跳躍分成空中和落地兩組圖；對應表沒有提供的動作就用「Idle」
+        // 跳躍分成空中和落地兩組圖；攀爬依階段換圖。對應表沒有提供的動作就用「Idle」
         string key = p.Action switch
         {
             PetAction.Jump => air ? "Jump" : "Land",
-            PetAction.Climb => p.Moving ? "Climb" : "ClimbRest",
+            PetAction.Climb => p.Phase switch { 0 => "Idle", 1 => "Climb", 2 => "Mount", 3 => "ClimbRest", 4 => "Jump", _ => "Land" },
             _ => p.Action.ToString(),
         };
         if (!_m.Actions.TryGetValue(key, out var anim) || anim.Frames.Length == 0)
         {
-            if (key == "ClimbRest" && _m.Actions.TryGetValue("Climb", out var cl)) anim = cl;
-            else if (key == "Land" && _m.Actions.TryGetValue("Idle", out var idle)) anim = idle;
+            if (key == "Mount" && _m.Actions.TryGetValue("ClimbRest", out var rest)) anim = rest;
+            else if (key == "ClimbRest" && _m.Actions.TryGetValue("Climb", out var cl)) anim = cl;
             else anim = _m.Actions["Idle"];
         }
 
         int index = FrameIndex(anim, p.Action == PetAction.Walk && anim.Fps <= 0 ? p.Travel / 9 : p.Time * Math.Max(anim.Fps, 0.01));
+        if (p.Frame >= 0 && key == "Climb") index = p.Frame % anim.Frames.Length;
         string name = anim.Frames[index];
 
         // 起伏與搖晃：走路時跟著移動距離，其他動作跟著時間
@@ -115,17 +161,25 @@ public sealed class SpritePainter
         double breathe = 1 + Math.Sin(p.Time * 2) * anim.Breathe;
         if (air && anim.Frames.Length == 1) rock += -8 * Math.Cos(Math.Clamp(p.Time / 0.6, 0, 1) * Math.PI);   // 起跳抬頭、落下低頭
 
-        if (p.Action == PetAction.Climb)
+        bool climbing = p.Action == PetAction.Climb;
+        double lift = p.Lift, dx = 0;
+        if (climbing)
         {
-            // 貓跳台立在地面上；貓往上爬時，地面相對於貓是往下移
+            // 貓跳台立在貓原本站的地面上，位置固定；貓的位移由行為邏輯依跳台尺寸算好傳進來
+            dx = p.Dx;
+            bob = 0; rock = 0;
+            if (p.Phase != 3) breathe = 1;
             if (_m.Props.TryGetValue("tree", out var tree) && tree.Width > 0 && tree.Height > 0)
-                Blit(c, tree, 11, p.Lift, 0, 1, 1, 1);
-            else PetRenderer.Tree(c, p.Lift);
+                Blit(c, tree, PetBrain.Tree.PoleX, 0, 0, 1, 1, p.Fade);
+            else
+            {
+                c.Push(PetBrain.Tree.PoleX - 11, 0);
+                PetRenderer.Tree(c, 0);
+                c.Pop();
+            }
         }
-        double lift = p.Action == PetAction.Climb ? 0 : p.Lift;
         // 逐格的跳躍圖本身已經畫出騰空的高度，程式的跳躍高度就只加一點點
-        if (p.Action == PetAction.Jump && anim.Frames.Length > 1) lift *= 0.3;
-        double dx = p.Action == PetAction.Climb ? -6 : 0;
+        else if (p.Action == PetAction.Jump && anim.Frames.Length > 1) lift *= 0.3;
 
         // 只有換動作時才淡入淡出；同一個動作裡的逐格畫格直接切換，否則會有殘影
         if (key != _curKey)
@@ -138,6 +192,8 @@ public sealed class SpritePainter
         _cur = name;
         double k = Math.Clamp((now - _switchedAt) / FadeSeconds, 0, 1);
         var sprite = _m.Sprites[name];
+        // 從圓盤跳下時，位置由程式決定，所以要扣掉跳躍圖自己畫的騰空高度
+        if (climbing && p.Phase == 4) lift -= sprite.FootGap * (sprite.Size / sprite.Height);
         int flip = face * (sprite.Facing >= 0 ? 1 : -1);
         _lastFlip = flip;
 

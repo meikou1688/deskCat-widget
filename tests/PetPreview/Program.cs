@@ -19,6 +19,8 @@ if (args.Length > 2)
         File.Copy(Path.Combine(args[2], f), Path.Combine(outDir, f), true);
     }
     draw = sprites.Draw;
+    if (sprites.TreeSpec is { } spec) PetBrain.Tree = spec;
+    Console.WriteLine($"tree {PetBrain.Tree}");
 }
 
 var actions = new (PetAction a, string name, double dur)[]
@@ -58,6 +60,32 @@ foreach (var (a, name, dur) in actions)
         c.Pop();
         File.WriteAllText(Path.Combine(outDir, $"{name}_{i:000}.svg"), c.ToString());
     }
+}
+
+// 強制播放一次完整的爬跳台：每 0.1 秒一格，檢查爪子、柱子、圓盤有沒有對上
+{
+    var b = new PetBrain(1) { Looping = true };
+    b.Script.Enqueue(PetAction.Climb);
+    var st = new PetStage();
+    st.Platforms.Add(new PetPlatform(1, 0, 0, 400));
+    b.SetStage(st, reset: true);
+    int n = 0;
+    bool started = false;
+    for (double t = 0; t < 60 && n < 150; t += 0.05)
+    {
+        b.Update(0.05, new DateTime(2026, 1, 1, 14, 0, 0));
+        if (b.Action == PetAction.Climb) started = true;
+        else if (started) break;
+        if (!started) continue;
+        var c = new SvgCanvas(170, 230, "#F4F6FA");
+        c.Push(60, 205);
+        c.Line(-60, 0, 110, 0, "#C9CFDB", 1.5);
+        if (sprites != null) sprites.FixedClock = 2000 + t;
+        draw(c, b.Pose);
+        c.Pop();
+        File.WriteAllText(Path.Combine(outDir, $"climbseq_{n++:000}.svg"), c.ToString());
+    }
+    Console.WriteLine($"climb frames {n}");
 }
 
 // 模擬一段時間，確認行為切換正常，並輸出一段在面板上活動的畫格

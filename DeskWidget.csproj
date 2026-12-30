@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DeskWidget</AssemblyName>
     <RootNamespace>DeskWidget</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Product>桌面小工具</Product>
     <AssemblyTitle>桌面小工具</AssemblyTitle>
     <Company>Meikou Live Studio</Company>

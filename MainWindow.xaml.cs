@@ -72,7 +72,7 @@ public partial class MainWindow : Window
             for (int i = 0; i < n; i++)
             {
                 var child = VisualTreeHelper.GetChild(node, i);
-                if (child is not FrameworkElement fe || !fe.IsVisible || ReferenceEquals(fe, StaticCat)) continue;
+                if (child is not FrameworkElement fe || !fe.IsVisible) continue;
                 bool content = fe switch
                 {
                     TextBlock t => !string.IsNullOrWhiteSpace(t.Text) || t.Inlines.Count > 0,
@@ -95,13 +95,20 @@ public partial class MainWindow : Window
     /// 也就是貓站在那裡時身體不會蓋住文字、數字或按鈕的位置。
     /// 卡片上方要有 clearance 高的可見空間，貓才不會跑到面板外面。設定開著時不讓貓進來，以免妨礙操作。
     /// </summary>
-    public IEnumerable<(int Id, Rect Rect, List<(double A, double B)> Free, List<(double A, double B)> Tall)> PetPlatforms(double clearance, double catHeight, double catHalfWidth, double treeHeight, double treeRight)
+    public IEnumerable<(int Id, Rect Rect, List<(double A, double B)> Free, List<(double A, double B)> Tall)> PetPlatforms(double clearance, double catHeight, double catHalfWidth, double treeHeight, double treeLeft, double treeRight)
     {
         var list = new List<(int, Rect, List<(double, double)>, List<(double, double)>)>();
         if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
         double panelTop = 128 * _vm.Settings.Scale;
+        // 面板的上緣也可以站（避開兩端的圓角）。上方沒有內容，所以貓跳台通常立在這裡，固定的飯糰和對話泡泡會被避開
+        {
+            double sc = _vm.Settings.Scale;
+            var edge = new Rect((14 + 30) * sc, panelTop, Math.Max(0, ActualWidth - (28 + 60) * sc), 1);
+            if (edge.Width > 40)
+                list.Add((0, edge, FreeSpans(edge, catHeight, catHalfWidth, catHalfWidth), FreeSpans(edge, treeHeight, treeLeft, treeRight)));
+        }
         for (int i = 0; i < Cards.Children.Count; i++)
         {
             if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
@@ -110,7 +117,7 @@ public partial class MainWindow : Window
             // 上緣要在看得到的範圍內，而且上方的空間夠貓站
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
 
-            list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, catHalfWidth, treeRight)));
+            list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, treeLeft, treeRight)));
         }
         return list;
 

@@ -86,6 +86,41 @@ jobs:
           if (Test-Path $log) { throw "小工具執行時記錄了錯誤" }
           Write-Host "試跑正常：啟動 25 秒後仍在執行，沒有錯誤記錄"
 
+      - name: 逐格檢查三花貓的動作
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          # 測試模式會依序強制播放每個動作；以兩種縮放比例各擷取一段畫面，檢查爪子、柱子、圓盤與卡片的接觸
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $settings = Join-Path $env:APPDATA 'DeskWidget\settings.json'
+          foreach ($scale in 1.0, 1.4) {
+            if (Test-Path $settings) {
+              $j = Get-Content $settings -Raw | ConvertFrom-Json
+              $j.Scale = $scale
+              $j | ConvertTo-Json -Depth 20 | Set-Content $settings -Encoding utf8
+            }
+            $env:DESKWIDGET_PET_TEST = 'Climb,Eat,Scratch,Groom,Meow,Jump,Walk,Sleep'
+            $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+            $dir = "out/smoke/frames-$scale"
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Start-Sleep -Seconds 4
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $w = [Math]::Min(520, $b.Width); $x = $b.Right - $w
+            foreach ($i in 0..199) {
+              $bmp = New-Object System.Drawing.Bitmap $w, $b.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($x, $b.Top, 0, 0, $bmp.Size)
+              $bmp.Save(("$PWD/$dir/f{0:000}.png" -f $i))
+              $g.Dispose(); $bmp.Dispose()
+              Start-Sleep -Milliseconds 120
+            }
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Start-Sleep -Seconds 1
+          }
+          $env:DESKWIDGET_PET_TEST = ''
+          $log = Join-Path $env:APPDATA 'DeskWidget\error.log'
+          if (Test-Path $log) { Copy-Item $log out/smoke/error-pet-test.log; Get-Content $log }
+
       - name: 製作安裝程式
         shell: pwsh
         run: |
