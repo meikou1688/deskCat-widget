@@ -1,3 +1,4 @@
+using System.Linq;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -102,18 +103,6 @@ public partial class MainWindow : Window
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
         double panelTop = 128 * _vm.Settings.Scale;
-        // 面板的上緣也可以站（避開兩端的圓角）。上方沒有內容，所以貓跳台通常立在這裡，固定的飯糰和對話泡泡會被避開
-        {
-            double sc = _vm.Settings.Scale;
-            var edge = new Rect((14 + 30) * sc, panelTop, Math.Max(0, ActualWidth - (28 + 60) * sc), 1);
-            if (edge.Width > 40)
-            {
-                // 面板貼近螢幕上緣時，上方放不下整座貓跳台，就不在這裡爬
-                bool roomAbove = Top + panelTop - treeHeight >= SystemParameters.VirtualScreenTop;
-                list.Add((0, edge, FreeSpans(edge, catHeight, catHalfWidth, catHalfWidth),
-                    roomAbove ? FreeSpans(edge, treeHeight, treeLeft, treeRight) : new List<(double, double)>()));
-            }
-        }
         for (int i = 0; i < Cards.Children.Count; i++)
         {
             if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
@@ -123,6 +112,17 @@ public partial class MainWindow : Window
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
 
             list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, treeLeft, treeRight)));
+        }
+        // 貓跳台只立在面板裡面。面板裡通常沒有一整塊跟跳台一樣高的空白，
+        // 這時改立在貓本來就能停的空位：跳台會暫時蓋到上方的內容（爬完就收起來，滑鼠靠近會變透明）。
+        // 優先選整座跳台都還在面板範圍內的卡片
+        if (!list.Any(p => p.Item4.Count > 0))
+        {
+            bool Inside((int, Rect, List<(double, double)>, List<(double, double)>) p) => p.Item2.Top - treeHeight >= panelTop - 6 * _vm.Settings.Scale;
+            bool anyInside = list.Any(p => Inside(p) && p.Item3.Count > 0);
+            for (int i = 0; i < list.Count; i++)
+                if (!anyInside || Inside(list[i]))
+                    list[i] = (list[i].Item1, list[i].Item2, list[i].Item3, new List<(double, double)>(list[i].Item3));
         }
         return list;
 

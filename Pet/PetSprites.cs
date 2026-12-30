@@ -25,6 +25,8 @@ public sealed class SpritePainter
         public double? PawY { get; set; }
         /// <summary>腳底（圖裡看得到的最低點）比錨點高多少像素。跳躍圖的畫布含騰空高度時會大於 0。</summary>
         public double FootGap { get; set; }
+        /// <summary>攀爬圖專用（像素）：這一格後腳最靠右的位置，播放時貼到柱子的邊緣。</summary>
+        public double? ContactX { get; set; }
         /// <summary>貓跳台專用（像素）：柱子左右邊緣、圓盤頂面的高度（從圖頂算起）與可趴範圍。</summary>
         public double? PoleLeft { get; set; }
         public double? PoleRight { get; set; }
@@ -197,6 +199,9 @@ public sealed class SpritePainter
         _cur = name;
         double k = Math.Clamp((now - _switchedAt) / FadeSeconds, 0, 1);
         var sprite = _m.Sprites[name];
+        // 收腿的那幾格後腳比伸腿時離柱子遠，逐格把身體往柱子靠，後腳才會一直踩在柱子上
+        if (climbing && key == "Climb" && sprite.ContactX is double cx && _m.Climb is { } cm)
+            dx += (cm.ContactX - cx) * (sprite.Size / sprite.Height);
         if (climbing && key == "Mount" && anim.Frames.Length > 1)
         {
             // 翻上圓盤：每一格都依圖裡量到的位置擺放，前爪對準圓盤左緣的頂面，最後一格四腳站在頂面上

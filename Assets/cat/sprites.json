@@ -101,7 +101,8 @@
    "size": 90,
    "anchorX": 120.0,
    "anchorY": 557.0,
-   "footGap": 42.0
+   "footGap": 42.0,
+   "contactX": 161
   },
   "climb_2": {
    "file": "climb_2.png",
@@ -111,7 +112,8 @@
    "size": 90,
    "anchorX": 120.0,
    "anchorY": 557.0,
-   "footGap": 13.0
+   "footGap": 13.0,
+   "contactX": 192
   },
   "climb_3": {
    "file": "climb_3.png",
@@ -121,7 +123,8 @@
    "size": 90,
    "anchorX": 120.0,
    "anchorY": 557.0,
-   "footGap": 40.0
+   "footGap": 40.0,
+   "contactX": 170
   },
   "climb_4": {
    "file": "climb_4.png",
@@ -131,7 +134,8 @@
    "size": 90,
    "anchorX": 120.0,
    "anchorY": 557.0,
-   "footGap": 0.0
+   "footGap": 0.0,
+   "contactX": 200
   },
   "jump_1": {
    "file": "jump_1.png",
@@ -633,11 +637,11 @@
  "props": {
   "tree": {
    "file": "tree.png",
-   "width": 982,
-   "height": 1439,
-   "size": 150.84,
+   "width": 1041,
+   "height": 1223,
+   "size": 128.2,
    "anchorX": 349.0,
-   "anchorY": 1439,
+   "anchorY": 1223,
    "poleLeft": 299.5,
    "poleRight": 398.5,
    "surfaceY": 8.0,

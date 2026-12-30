@@ -37,7 +37,7 @@ for name, s in list(m["sprites"].items()) + list(m.get("props", {}).items()):
     subprocess.run(["convert", os.path.join(src, s["file"]), *fringe, "-filter", "Lanczos", "-resize", f"{w}x{h}!",
                     "-strip", "-define", "png:compression-level=9", os.path.join(dst, s["file"])], check=True)
     s["width"], s["height"] = w, h
-    for k in ("anchorX", "anchorY", "poleLeft", "poleRight", "surfaceY", "discLeft", "discRight", "pawX", "pawY"):
+    for k in ("anchorX", "anchorY", "poleLeft", "poleRight", "surfaceY", "discLeft", "discRight", "pawX", "pawY", "contactX"):
         if k in s:
             s[k] = round(s[k] * SCALE, 1)
 
@@ -75,6 +75,8 @@ if climb:
     ext = max(range(len(data)), key=lambda i: data[i][1])       # 腿伸得最直（腳最低）的那一格
     tucked = min(range(len(data)), key=lambda i: data[i][1])    # 腿收得最高的那一格
     anchor = climb[ext].get("anchorY", climb[ext]["height"])
+    for sp, d in zip(climb, data):
+        sp["contactX"] = d[0]                                   # 每一格後腳最靠右的位置，播放時各自貼到柱子上
     m["climb"] = {"contactX": data[ext][0], "step": data[ext][1] - data[tucked][1],
                   "reach": round(anchor - min(d[2] for d in data), 1)}
 
@@ -91,7 +93,9 @@ if tree:
     # 原圖是 T 形：圓盤往柱子左邊伸出一大截，貓沿著柱子爬到圓盤下方會被擋住，只能穿過去。
     # 所以把圓盤往右移到「左緣對齊柱子左緣」，貓沿柱子一路爬到頂，前爪就能直接搭上圓盤。
     # 另外原圖只比伸長身體的貓高一點，根本沒有可以爬的距離，所以把柱子接長。
-    TARGET = 150.0                                  # 圓盤頂面離地的高度（坐姿貓高 62）
+    # 圓盤頂面離地的高度：貓伸長前爪構得到的高度再加兩步。跳台立在面板裡面，越矮越不會蓋到內容
+    cu = climb[0]["size"] / climb[0]["height"] if climb else 0.16
+    TARGET = round((m["climb"]["reach"] + 2 * m["climb"]["step"]) * cu, 1) if climb else 128.0
     path = os.path.join(dst, tree["file"])
     W, H = tree["width"], tree["height"]
     pole_w = tree["poleRight"] - tree["poleLeft"]
@@ -115,10 +119,18 @@ if tree:
         cmd += ["(", path, "-crop", f"{W}x{h}+0+{disc_end}", "+repage", ")", "-geometry", f"+0+{y}", "-composite"]
         y += h
     cmd += ["(", path, "-crop", f"{W}x{H - base_start}+0+{base_start}", "+repage", ")", "-geometry", f"+0+{y}", "-composite"]
+    # 圓盤只靠左邊一根柱子撐著看起來會倒，所以在右端再立一根同樣的柱子（連底座）
+    bx0 = min(rows[r][0] for r in ys if r >= base_start); bx1 = max(rows[r][1] for r in ys if r >= base_start)
+    post = path + ".post.png"
+    subprocess.run(cmd + ["-crop", f"{bx1 - bx0 + 1}x{newH - disc_end}+{bx0}+{disc_end}", "+repage", post], check=True)
+    dx2 = round(tree["discRight"] + shift - 60 - tree["poleRight"])
+    newW = max(newW, bx1 + dx2 + 2)
+    cmd[2] = f"{newW}x{newH}"
+    cmd += [post, "-geometry", f"+{bx0 + dx2}+{disc_end}", "-composite"]
     cmd += ["(", path, "-crop", f"{W}x{disc_end}+0+0", "+repage", ")", "-geometry", f"+{shift}+0", "-composite"]
     tmp = path + ".tmp.png"
     subprocess.run(cmd + ["-strip", "-define", "png:compression-level=9", tmp], check=True)
-    os.replace(tmp, path)
+    os.replace(tmp, path); os.remove(post)
     tree.update(width=newW, height=newH, size=round(newH * unit, 2), anchorY=newH,
                 discLeft=tree["discLeft"] + shift, discRight=tree["discRight"] + shift)
 
