@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace DeskWidget;
 
-/// <summary>三花貓吉祥物。Mood：calm（平常）、alert（提醒）、hot（過熱）、sleep（睡覺）。造型在 App.xaml。</summary>
+/// <summary>三花貓吉祥物「飯糰」。Mood：calm（平常）、alert（提醒）、hot（過熱）、sleep（睡覺）。造型在 App.xaml。</summary>
 public class CatMascot : Control
 {
     public static readonly DependencyProperty MoodProperty = DependencyProperty.Register(

@@ -260,7 +260,7 @@ public sealed class PetHost
                 Focusable = false,
                 IsHitTestVisible = false,
                 ResizeMode = ResizeMode.NoResize,
-                Title = "三花貓",
+                Title = "飯糰",
                 Content = _view,
                 Owner = _owner,
             };

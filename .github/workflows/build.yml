@@ -47,7 +47,7 @@ jobs:
 
       - name: 測試三花貓的行為
         shell: pwsh
-        run: dotnet run --project tests/PetPreview/PetPreview.csproj -c Release -- out/pet-preview
+        run: dotnet run --project tests/PetPreview/PetPreview.csproj -c Release -- out/pet-preview 0 Assets/cat
 
       - name: 在 Windows 上試跑
         shell: pwsh

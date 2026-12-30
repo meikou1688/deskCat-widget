@@ -1,0 +1,224 @@
+{
+ "name": "飯糰",
+ "sprites": {
+  "sit": {
+   "file": "sit.png",
+   "width": 415,
+   "height": 498,
+   "facing": 1,
+   "size": 62
+  },
+  "sit34": {
+   "file": "sit34.png",
+   "width": 488,
+   "height": 501,
+   "facing": -1,
+   "size": 62
+  },
+  "sit_side": {
+   "file": "sit_side.png",
+   "width": 463,
+   "height": 502,
+   "facing": -1,
+   "size": 62
+  },
+  "sit_back": {
+   "file": "sit_back.png",
+   "width": 349,
+   "height": 504,
+   "facing": 1,
+   "size": 63
+  },
+  "sit_back34": {
+   "file": "sit_back34.png",
+   "width": 445,
+   "height": 500,
+   "facing": 1,
+   "size": 62
+  },
+  "meow": {
+   "file": "meow.png",
+   "width": 462,
+   "height": 511,
+   "facing": 1,
+   "size": 64
+  },
+  "walk": {
+   "file": "walk.png",
+   "width": 521,
+   "height": 464,
+   "facing": 1,
+   "size": 58
+  },
+  "jump": {
+   "file": "jump.png",
+   "width": 475,
+   "height": 446,
+   "facing": 1,
+   "size": 56
+  },
+  "jump_reach": {
+   "file": "jump_reach.png",
+   "width": 457,
+   "height": 458,
+   "facing": 1,
+   "size": 57
+  },
+  "crouch": {
+   "file": "crouch.png",
+   "width": 495,
+   "height": 485,
+   "facing": 1,
+   "size": 60
+  },
+  "stretch": {
+   "file": "stretch.png",
+   "width": 528,
+   "height": 448,
+   "facing": 1,
+   "size": 56
+  },
+  "groom": {
+   "file": "groom.png",
+   "width": 429,
+   "height": 452,
+   "facing": 1,
+   "size": 56
+  },
+  "loaf": {
+   "file": "loaf.png",
+   "width": 484,
+   "height": 351,
+   "facing": 1,
+   "size": 44
+  },
+  "roll": {
+   "file": "roll.png",
+   "width": 591,
+   "height": 402,
+   "facing": -1,
+   "size": 50
+  },
+  "sleep": {
+   "file": "sleep.png",
+   "width": 490,
+   "height": 360,
+   "facing": -1,
+   "size": 45
+  },
+  "startled": {
+   "file": "startled.png",
+   "width": 505,
+   "height": 490,
+   "facing": -1,
+   "size": 61
+  },
+  "beg": {
+   "file": "beg.png",
+   "width": 404,
+   "height": 506,
+   "facing": 1,
+   "size": 63
+  },
+  "eat": {
+   "file": "eat.png",
+   "width": 439,
+   "height": 492,
+   "facing": 1,
+   "size": 61
+  }
+ },
+ "actions": {
+  "Idle": {
+   "frames": [
+    "sit"
+   ],
+   "fps": 0.35,
+   "breathe": 0.015
+  },
+  "Walk": {
+   "frames": [
+    "walk"
+   ],
+   "fps": 6,
+   "bob": 3,
+   "rock": 4
+  },
+  "Jump": {
+   "frames": [
+    "jump_reach"
+   ],
+   "fps": 1,
+   "loop": "once"
+  },
+  "Land": {
+   "frames": [
+    "crouch"
+   ],
+   "fps": 1,
+   "loop": "once"
+  },
+  "Groom": {
+   "frames": [
+    "groom"
+   ],
+   "fps": 1,
+   "bob": 1.5,
+   "speed": 2
+  },
+  "Meow": {
+   "frames": [
+    "sit",
+    "meow"
+   ],
+   "fps": 2,
+   "loop": "pingpong"
+  },
+  "Eat": {
+   "frames": [
+    "eat"
+   ],
+   "fps": 1,
+   "bob": 1.5,
+   "speed": 3
+  },
+  "Scratch": {
+   "frames": [
+    "stretch"
+   ],
+   "fps": 1,
+   "bob": 2,
+   "speed": 4
+  },
+  "Climb": {
+   "frames": [
+    "jump_reach"
+   ],
+   "fps": 1,
+   "bob": 3,
+   "rock": 5
+  },
+  "ClimbRest": {
+   "frames": [
+    "loaf"
+   ],
+   "fps": 0.35,
+   "breathe": 0.015
+  },
+  "Sleep": {
+   "frames": [
+    "sleep"
+   ],
+   "fps": 0.35,
+   "breathe": 0.02
+  }
+ },
+ "expressions": {
+  "normal": "sit",
+  "remind": "beg",
+  "hot": "startled",
+  "sleep": "sleep"
+ },
+ "icon": "icon.png",
+ "note": "單張姿勢版（切自角色設定板）。逐格動畫完成後會以同名動作替換 frames。"
+}

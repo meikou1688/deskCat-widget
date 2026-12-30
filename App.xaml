@@ -26,114 +26,23 @@
         <FontFamily x:Key="NumFont">Segoe UI Variable Display, Segoe UI</FontFamily>
         <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
 
-        <!-- 吉祥物：三花貓「麻糬」。Mood 可為 calm、alert、hot、sleep。 -->
+        <!-- 吉祥物：三花貓「飯糰」。Mood 可為 calm、alert、hot、sleep，各對應一張圖。 -->
         <Style TargetType="local:CatMascot">
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="local:CatMascot">
-                        <Viewbox Stretch="Uniform">
-                            <Canvas Width="120" Height="100">
-                                <Path Data="M22,40 L25,8 L52,24 Z" Fill="#F29A4A" Stroke="#2B2630" StrokeThickness="3" StrokeLineJoin="Round" />
-                                <Path Data="M98,40 L95,8 L68,24 Z" Fill="#2B2630" Stroke="#2B2630" StrokeThickness="3" StrokeLineJoin="Round" />
-                                <Path Data="M30,30 L31,18 L41,25 Z" Fill="#F7B8B8" />
-                                <Path Data="M90,30 L89,18 L79,25 Z" Fill="#F7B8B8" />
-                                <Path Fill="#FFFDF8">
-                                    <Path.Data><EllipseGeometry Center="60,58" RadiusX="46" RadiusY="38" /></Path.Data>
-                                </Path>
-                                <Path Data="M60,20 A46,38 0 0 0 16.8,45 Q38,52 46,36 Q51,26 60,20 Z" Fill="#F29A4A" />
-                                <Path Data="M71.9,21.3 A46,38 0 0 1 97.7,36.2 Q84,42 79,31 Q76,24 71.9,21.3 Z" Fill="#2B2630" />
-                                <Path Stroke="#2B2630" StrokeThickness="3">
-                                    <Path.Data><EllipseGeometry Center="60,58" RadiusX="46" RadiusY="38" /></Path.Data>
-                                </Path>
-                                <Path Data="M57,70 h6 l-3,3.6 z" Fill="#E88A8A" Stroke="#E88A8A" StrokeThickness="1.5" StrokeLineJoin="Round" />
-                                <Path Fill="#F7B8B8" Opacity="0.7">
-                                    <Path.Data>
-                                        <GeometryGroup FillRule="Nonzero">
-                                            <EllipseGeometry Center="31,72" RadiusX="5.5" RadiusY="5.5" />
-                                            <EllipseGeometry Center="89,72" RadiusX="5.5" RadiusY="5.5" />
-                                        </GeometryGroup>
-                                    </Path.Data>
-                                </Path>
-                                <Path Data="M20,64 h-12 M21,70 l-11,4 M100,64 h12 M99,70 l11,4" Stroke="#2B2630" StrokeThickness="1.6"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-
-                                <!-- 平常 -->
-                                <Canvas x:Name="Calm">
-                                    <Path Fill="#2B2630">
-                                        <Path.Data>
-                                            <GeometryGroup FillRule="Nonzero">
-                                                <EllipseGeometry Center="44,61" RadiusX="4.5" RadiusY="6" />
-                                                <EllipseGeometry Center="76,61" RadiusX="4.5" RadiusY="6" />
-                                            </GeometryGroup>
-                                        </Path.Data>
-                                    </Path>
-                                    <Path Fill="White">
-                                        <Path.Data>
-                                            <GeometryGroup FillRule="Nonzero">
-                                                <EllipseGeometry Center="45.5,59" RadiusX="1.6" RadiusY="1.6" />
-                                                <EllipseGeometry Center="77.5,59" RadiusX="1.6" RadiusY="1.6" />
-                                            </GeometryGroup>
-                                        </Path.Data>
-                                    </Path>
-                                    <Path Data="M60,75 q-4,5 -8,1 M60,75 q4,5 8,1" Stroke="#2B2630" StrokeThickness="2.2"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                </Canvas>
-
-                                <!-- 提醒：睜大眼睛、張嘴 -->
-                                <Canvas x:Name="Alert" Visibility="Collapsed">
-                                    <Path Fill="#2B2630">
-                                        <Path.Data>
-                                            <GeometryGroup FillRule="Nonzero">
-                                                <EllipseGeometry Center="44,60" RadiusX="7" RadiusY="7" />
-                                                <EllipseGeometry Center="76,60" RadiusX="7" RadiusY="7" />
-                                            </GeometryGroup>
-                                        </Path.Data>
-                                    </Path>
-                                    <Path Fill="White">
-                                        <Path.Data>
-                                            <GeometryGroup FillRule="Nonzero">
-                                                <EllipseGeometry Center="46.5,57.5" RadiusX="2.4" RadiusY="2.4" />
-                                                <EllipseGeometry Center="78.5,57.5" RadiusX="2.4" RadiusY="2.4" />
-                                            </GeometryGroup>
-                                        </Path.Data>
-                                    </Path>
-                                    <Path Fill="#E88A8A" Stroke="#2B2630" StrokeThickness="2">
-                                        <Path.Data><EllipseGeometry Center="60,79" RadiusX="4" RadiusY="4.5" /></Path.Data>
-                                    </Path>
-                                </Canvas>
-
-                                <!-- 過熱：瞇眼冒汗 -->
-                                <Canvas x:Name="Hot" Visibility="Collapsed">
-                                    <Path Data="M39,56 l9,5 l-9,5 M81,56 l-9,5 l9,5" Stroke="#2B2630" StrokeThickness="2.6"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                                    <Path Data="M53,78 q7,-6 14,0" Stroke="#2B2630" StrokeThickness="2.2"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <Path Data="M101,30 q5,8 0,11 q-5,-3 0,-11 z" Fill="#8CC8F0" Stroke="#2B2630" StrokeThickness="1.5" />
-                                </Canvas>
-
-                                <!-- 睡覺 -->
-                                <Canvas x:Name="Sleep" Visibility="Collapsed">
-                                    <Path Data="M38,61 q6,5 12,0 M70,61 q6,5 12,0" Stroke="#2B2630" StrokeThickness="2.4"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <Path Data="M60,75 q-4,5 -8,1 M60,75 q4,5 8,1" Stroke="#2B2630" StrokeThickness="2.2"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                </Canvas>
-                            </Canvas>
-                        </Viewbox>
+                        <Image x:Name="img" Source="/Assets/cat/crouch.png" Stretch="Uniform" VerticalAlignment="Bottom"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="Mood" Value="alert">
-                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="Alert" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="img" Property="Source" Value="/Assets/cat/beg.png" />
                             </Trigger>
                             <Trigger Property="Mood" Value="hot">
-                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="Hot" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="img" Property="Source" Value="/Assets/cat/startled.png" />
                             </Trigger>
                             <Trigger Property="Mood" Value="sleep">
-                                <Setter TargetName="Calm" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="Sleep" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="img" Property="Source" Value="/Assets/cat/sleep.png" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
