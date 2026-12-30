@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         _pet = new Pet.PetHost(this, vm);
         _pet.ActiveChanged += () => StaticCat.Visibility = _pet.Active ? Visibility.Hidden : Visibility.Visible;
         Loaded += (_, _) => _pet.Refresh();
+        LayoutUpdated += (_, _) => _petObstaclesDirty = true;
         LocationChanged += (_, _) => RememberBounds();
         SizeChanged += (_, _) => RememberBounds();
     }
@@ -52,14 +53,54 @@ public partial class MainWindow : Window
         Application.Current.Resources["CardBg"] = brush;
     }
 
+    private readonly List<Rect> _petObstacles = new();
+    private bool _petObstaclesDirty = true;
+    private DateTime _petObstaclesAt = DateTime.MinValue;
+
+    /// <summary>面板裡所有看得到的文字、數字、按鈕等內容的位置（相對於視窗）。貓停下來時要避開這些地方。</summary>
+    private void RefreshPetObstacles()
+    {
+        // 版面有變動才重算，而且最多每半秒一次
+        if (!_petObstaclesDirty || (DateTime.Now - _petObstaclesAt).TotalSeconds < 0.5) return;
+        _petObstaclesDirty = false;
+        _petObstaclesAt = DateTime.Now;
+        _petObstacles.Clear();
+        Collect(Root);
+
+        void Collect(DependencyObject node)
+        {
+            int n = VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < n; i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is not FrameworkElement fe || !fe.IsVisible || ReferenceEquals(fe, StaticCat)) continue;
+                bool content = fe switch
+                {
+                    TextBlock t => !string.IsNullOrWhiteSpace(t.Text) || t.Inlines.Count > 0,
+                    System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.TextBoxBase
+                        or PasswordBox or System.Windows.Controls.Primitives.RangeBase or Image or System.Windows.Shapes.Path => true,
+                    _ => false,
+                };
+                if (content && fe.ActualWidth > 0 && fe.ActualHeight > 0)
+                {
+                    _petObstacles.Add(fe.TransformToAncestor(this).TransformBounds(new Rect(0, 0, fe.ActualWidth, fe.ActualHeight)));
+                    continue;   // 不用再往裡面找
+                }
+                Collect(child);
+            }
+        }
+    }
+
     /// <summary>
-    /// 三花貓可以站的地方：目前看得到的每張卡片的上緣（相對於視窗左上角）。
+    /// 飯糰可以站的地方：目前看得到的每張卡片的上緣（相對於視窗左上角），以及每段上緣中可以停下來的區段，
+    /// 也就是貓站在那裡時身體不會蓋住文字、數字或按鈕的位置。
     /// 卡片上方要有 clearance 高的可見空間，貓才不會跑到面板外面。設定開著時不讓貓進來，以免妨礙操作。
     /// </summary>
-    public IEnumerable<(int Id, Rect Rect)> PetPlatforms(double clearance)
+    public IEnumerable<(int Id, Rect Rect, List<(double A, double B)> Free)> PetPlatforms(double clearance, double catHeight, double catHalfWidth)
     {
-        var list = new List<(int, Rect)>();
+        var list = new List<(int, Rect, List<(double, double)>)>();
         if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
+        RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
         double panelTop = 128 * _vm.Settings.Scale;
         for (int i = 0; i < Cards.Children.Count; i++)
@@ -69,7 +110,23 @@ public partial class MainWindow : Window
             var r = card.TransformToAncestor(this).TransformBounds(new Rect(0, 0, card.ActualWidth, card.ActualHeight));
             // 上緣要在看得到的範圍內，而且上方的空間夠貓站
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
-            list.Add((i + 1, r));
+
+            // 從整段上緣扣掉上方有內容的部分，剩下的就是可以停的區段
+            var free = new List<(double A, double B)> { (r.Left, r.Right) };
+            foreach (var o in _petObstacles)
+            {
+                if (o.Bottom <= r.Top - catHeight || o.Top >= r.Top - 3) continue;
+                double a = o.Left - catHalfWidth, b = o.Right + catHalfWidth;
+                var next = new List<(double A, double B)>();
+                foreach (var f in free)
+                {
+                    if (b <= f.A || a >= f.B) { next.Add(f); continue; }
+                    if (a > f.A) next.Add((f.A, a));
+                    if (b < f.B) next.Add((b, f.B));
+                }
+                free = next;
+            }
+            list.Add((i + 1, r, free));
         }
         return list;
     }

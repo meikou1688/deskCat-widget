@@ -67,7 +67,7 @@ foreach (var (a, name, dur) in actions)
     brain.Meowed += () => meows++;
     var stage = new PetStage();
     int[] cardY = { 120, 250, 380, 480 };
-    for (int i = 0; i < cardY.Length; i++) stage.Platforms.Add(new PetPlatform(i + 1, cardY[i], 80, 320));
+    for (int i = 0; i < cardY.Length; i++) stage.Platforms.Add(new PetPlatform(i + 1, cardY[i], 80, 320, i == 1 ? new List<(double, double)>() : i == 2 ? new List<(double, double)> { (200, 260) } : null));
     brain.SetStage(stage, reset: true);
     var seen = new Dictionary<PetAction, double>();
     var visited = new HashSet<int>();
@@ -79,6 +79,8 @@ foreach (var (a, name, dur) in actions)
         brain.Update(1 / 15.0, now);
         seen[brain.Action] = seen.GetValueOrDefault(brain.Action) + 1 / 15.0;
         visited.Add(brain.PlatformId);
+        // 第 2 張卡片沒有空位、第 3 張只有 200 到 260 可以停：原地的動作不能發生在其他位置
+        if (t < 600 && brain.Action is not (PetAction.Walk or PetAction.Jump or PetAction.Idle) && (brain.PlatformId == 2 || (brain.PlatformId == 3 && (brain.X < 199 || brain.X > 261)))) throw new Exception($"貓停在會蓋住內容的位置：{brain.Action} @ {brain.PlatformId},{brain.X:0}");
         // 模擬捲動：第 10 分鐘最上面的卡片被捲走，貓要自己換地方
         if (Math.Abs(t - 600) < 0.01) { stage = new PetStage(); for (int i = 1; i < cardY.Length; i++) stage.Platforms.Add(new PetPlatform(i + 1, cardY[i] - 60, 80, 320)); brain.SetStage(stage); }
         if (double.IsNaN(brain.X) || brain.X < 75 || brain.X > 325 || brain.Y < -10 || brain.Y > 500) throw new Exception($"貓跑出範圍：{brain.X}");

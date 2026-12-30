@@ -311,10 +311,17 @@ public sealed class PetHost
         else
         {
             // 兩端往內縮，貓的身體和尾巴才不會超出卡片的圓角
-            foreach (var (id, r) in _owner.PetPlatforms(100 * z))
+            foreach (var (id, r, free) in _owner.PetPlatforms(100 * z, 64 * z, 30 * z))
             {
                 double x0 = _owner.Left + r.Left + 44 * z, x1 = _owner.Left + r.Right - 50 * z;
-                if (x1 - x0 > 20) stage.Platforms.Add(new PetPlatform(id, _owner.Top + r.Top, x0, x1));
+                if (x1 - x0 <= 20) continue;
+                var rest = new List<(double A, double B)>();
+                foreach (var (a, b) in free)
+                {
+                    double ra = Math.Max(x0, _owner.Left + a), rb = Math.Min(x1, _owner.Left + b);
+                    if (rb - ra >= 4) rest.Add((ra, rb));
+                }
+                stage.Platforms.Add(new PetPlatform(id, _owner.Top + r.Top, x0, x1, rest));
             }
         }
         if (stage.Platforms.Count == 0) return;

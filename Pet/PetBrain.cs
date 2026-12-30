@@ -2,7 +2,8 @@ namespace DeskWidget.Pet;
 
 /// <summary>貓可以站的一段平面，例如一張卡片的上緣。</summary>
 /// <param name="Id">用來在版面變動（捲動、調整大小）後認出同一個落腳處。</param>
-public readonly record struct PetPlatform(int Id, double Y, double X0, double X1);
+/// <param name="Rest">可以停下來的區段（上方沒有文字或數字會被貓蓋住）。null 表示整段都可以停；空的表示只能路過。</param>
+public readonly record struct PetPlatform(int Id, double Y, double X0, double X1, IReadOnlyList<(double A, double B)>? Rest = null);
 
 /// <summary>貓的活動範圍：一組可以站的平面。貓會在平面上走動，並在平面之間跳躍。</summary>
 public sealed class PetStage
@@ -217,9 +218,18 @@ public sealed class PetBrain
 
     private void Arrive()
     {
-        switch (_afterWalk)
+        var a = _afterWalk;
+        _afterWalk = PetAction.Idle;
+        Perform(a);
+    }
+
+    /// <summary>在目前的位置開始做一個原地的動作。</summary>
+    private void Perform(PetAction a)
+    {
+        bool night = DateTime.Now.Hour < 6;
+        switch (a)
         {
-            // 道具（碗、抓柱、跳台）都出現在貓的右前方，所以到定點後一律面向右
+            // 道具（飯糰、抓柱、跳台）都出現在貓的右前方，所以一律面向右
             case PetAction.Climb:
                 _facing = 1; _climb = 0; _climbPhase = 0; _travel = 0;
                 Begin(PetAction.Climb, 0);
@@ -227,9 +237,39 @@ public sealed class PetBrain
                 break;
             case PetAction.Eat: _facing = 1; Begin(PetAction.Eat, 4.6); break;
             case PetAction.Scratch: _facing = 1; Begin(PetAction.Scratch, 3.4); break;
-            default: Begin(PetAction.Idle, 0.8 + _rng.NextDouble() * 1.5); break;
+            case PetAction.Groom: Begin(PetAction.Groom, 3 + _rng.NextDouble() * 2); break;
+            case PetAction.Meow: Begin(PetAction.Meow, 1.7); break;
+            case PetAction.Sleep: Begin(PetAction.Sleep, night ? 60 + _rng.NextDouble() * 60 : 14 + _rng.NextDouble() * 12); break;
+            default:
+                // 停在會蓋住內容的地方時不要逗留
+                Begin(PetAction.Idle, CanRestAt(_plat, X) ? 1.2 + _rng.NextDouble() * 2.6 : 0.15);
+                break;
         }
-        _afterWalk = PetAction.Idle;
+    }
+
+    private static bool CanRestAt(PetPlatform p, double x)
+    {
+        if (p.Rest == null) return true;
+        foreach (var (a, b) in p.Rest)
+            if (x >= a - 1 && x <= b + 1) return true;
+        return false;
+    }
+
+    /// <summary>在平面上挑一個可以停下來的位置；roomRight 是右邊要留給道具的空間。沒有合適的位置時回傳 null。</summary>
+    private double? PickRest(PetPlatform p, double roomRight, double near)
+    {
+        double hi = p.X1 - roomRight;
+        var spans = new List<(double A, double B)>();
+        if (p.Rest == null) spans.Add((p.X0, hi));
+        else
+            foreach (var (a, b) in p.Rest) spans.Add((Math.Max(a, p.X0), Math.Min(b, hi)));
+        spans.RemoveAll(s => s.B < s.A);
+        if (spans.Count == 0) return null;
+        // 已經站在可以停的地方就不用動
+        foreach (var (a, b) in spans)
+            if (near >= a && near <= b && _rng.Next(3) > 0) return near;
+        var pick = spans[_rng.Next(spans.Count)];
+        return pick.A + _rng.NextDouble() * (pick.B - pick.A);
     }
 
     /// <summary>一個動作做完，挑下一個。剛做過的不會馬上重複。</summary>
@@ -268,35 +308,46 @@ public sealed class PetBrain
 
         if (choice.hop)
         {
-            var others = _stage.Platforms.Where(p => p.Id != _plat.Id).ToList();
-            var to = others[_rng.Next(others.Count)];
-            // 盡量落在正上方或正下方附近，跳起來比較自然
-            double span = Math.Max(0, to.X1 - to.X0);
-            double tx = Math.Clamp(X + (_rng.NextDouble() - 0.5) * 120, to.X0, to.X0 + span);
-            StartHop(to, tx);
+            HopAway();
             return;
         }
 
         switch (choice.a)
         {
             case PetAction.Walk:
-                WalkTo(_plat.X0 + _rng.NextDouble() * width, PetAction.Idle);
+                WalkTo(PickRest(_plat, 0, double.NaN) ?? _plat.X0 + _rng.NextDouble() * width, PetAction.Idle);
                 break;
             case PetAction.Jump:
                 if (_rng.Next(2) == 0) _facing = -_facing;
                 _air = 0.52;
                 Begin(PetAction.Jump, JumpCrouch + _air + JumpLand);
                 break;
-            case PetAction.Eat:
-            case PetAction.Scratch:
-            case PetAction.Climb:
-                // 右邊要留空間給道具
-                WalkTo(_plat.X0 + 6 + _rng.NextDouble() * Math.Max(0, width - 76), choice.a);
+            default:
+            {
+                // 原地的動作只在不會蓋住內容的位置做：先走到空位，這個平面沒有空位就換地方
+                bool prop = choice.a is PetAction.Eat or PetAction.Scratch or PetAction.Climb;
+                double? spot = PickRest(_plat, prop ? 70 : 0, X);
+                if (spot is double x)
+                {
+                    if (Math.Abs(x - X) < 2) Perform(choice.a);
+                    else WalkTo(x, choice.a);
+                }
+                else if (canHop) HopAway();
+                else Perform(choice.a);
                 break;
-            case PetAction.Groom: Begin(PetAction.Groom, 3 + _rng.NextDouble() * 2); break;
-            case PetAction.Meow: Begin(PetAction.Meow, 1.7); break;
-            case PetAction.Sleep: Begin(PetAction.Sleep, night ? 60 + _rng.NextDouble() * 60 : 14 + _rng.NextDouble() * 12); break;
-            default: Begin(PetAction.Idle, 1.5 + _rng.NextDouble() * 3); break;
+            }
         }
+    }
+
+    /// <summary>跳到另一個平面，優先選有空位可以停的。</summary>
+    private void HopAway()
+    {
+        var others = _stage.Platforms.Where(p => p.Id != _plat.Id).ToList();
+        var good = others.Where(p => p.Rest == null || p.Rest.Count > 0).ToList();
+        if (good.Count > 0 && _rng.Next(5) > 0) others = good;
+        var to = others[_rng.Next(others.Count)];
+        // 盡量落在正上方或正下方附近的空位，跳起來比較自然
+        double tx = PickRest(to, 0, X) ?? Math.Clamp(X + (_rng.NextDouble() - 0.5) * 120, to.X0, Math.Max(to.X0, to.X1));
+        StartHop(to, tx);
     }
 }
