@@ -3,7 +3,8 @@ namespace DeskWidget.Pet;
 /// <summary>貓可以站的一段平面，例如一張卡片的上緣。</summary>
 /// <param name="Id">用來在版面變動（捲動、調整大小）後認出同一個落腳處。</param>
 /// <param name="Rest">可以停下來的區段（上方沒有文字或數字會被貓蓋住）。null 表示整段都可以停；空的表示只能路過。</param>
-public readonly record struct PetPlatform(int Id, double Y, double X0, double X1, IReadOnlyList<(double A, double B)>? Rest = null);
+/// <param name="Tall">上方有足夠空白、可以立起貓跳台的區段。null 表示和 Rest 相同。</param>
+public readonly record struct PetPlatform(int Id, double Y, double X0, double X1, IReadOnlyList<(double A, double B)>? Rest = null, IReadOnlyList<(double A, double B)>? Tall = null);
 
 /// <summary>貓的活動範圍：一組可以站的平面。貓會在平面上走動，並在平面之間跳躍。</summary>
 public sealed class PetStage
@@ -256,13 +257,14 @@ public sealed class PetBrain
     }
 
     /// <summary>在平面上挑一個可以停下來的位置；roomRight 是右邊要留給道具的空間。沒有合適的位置時回傳 null。</summary>
-    private double? PickRest(PetPlatform p, double roomRight, double near)
+    private double? PickRest(PetPlatform p, double roomRight, double near, bool tall = false)
     {
         double hi = p.X1 - roomRight;
         var spans = new List<(double A, double B)>();
-        if (p.Rest == null) spans.Add((p.X0, hi));
+        var list = tall && p.Tall != null ? p.Tall : p.Rest;
+        if (list == null) spans.Add((p.X0, hi));
         else
-            foreach (var (a, b) in p.Rest) spans.Add((Math.Max(a, p.X0), Math.Min(b, hi)));
+            foreach (var (a, b) in list) spans.Add((Math.Max(a, p.X0), Math.Min(b, hi)));
         spans.RemoveAll(s => s.B < s.A);
         if (spans.Count == 0) return null;
         // 已經站在可以停的地方就不用動
@@ -326,7 +328,13 @@ public sealed class PetBrain
             {
                 // 原地的動作只在不會蓋住內容的位置做：先走到空位，這個平面沒有空位就換地方
                 bool prop = choice.a is PetAction.Eat or PetAction.Scratch or PetAction.Climb;
-                double? spot = PickRest(_plat, prop ? 70 : 0, X);
+                double? spot = PickRest(_plat, prop ? 70 : 0, X, choice.a == PetAction.Climb);
+                // 這裡立不起貓跳台（會蓋住內容）就改成舔毛
+                if (spot == null && choice.a == PetAction.Climb)
+                {
+                    choice = (PetAction.Groom, 0, false);
+                    spot = PickRest(_plat, 0, X);
+                }
                 if (spot is double x)
                 {
                     if (Math.Abs(x - X) < 2) Perform(choice.a);

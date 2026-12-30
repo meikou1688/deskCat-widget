@@ -46,6 +46,8 @@ public sealed class SpritePainter
         public string? Name { get; set; }
         public Dictionary<string, Sprite> Sprites { get; set; } = new();
         public Dictionary<string, Anim> Actions { get; set; } = new();
+        /// <summary>道具圖，例如貓跳台（tree）。沒有提供時用內建的線條畫。</summary>
+        public Dictionary<string, Sprite> Props { get; set; } = new();
     }
 
     private const double FadeSeconds = 0.16;
@@ -78,7 +80,7 @@ public sealed class SpritePainter
     }
 
     /// <summary>所有會用到的圖片檔名，方便事先檢查檔案都在。</summary>
-    public IEnumerable<string> Files => _m.Sprites.Values.Select(s => s.File).Distinct();
+    public IEnumerable<string> Files => _m.Sprites.Values.Concat(_m.Props.Values).Where(s => s.File.Length > 0).Select(s => s.File).Distinct();
 
     /// <summary>測試用：指定現在的時間，讓輸出結果固定。</summary>
     public double? FixedClock { get; set; }
@@ -113,7 +115,13 @@ public sealed class SpritePainter
         double breathe = 1 + Math.Sin(p.Time * 2) * anim.Breathe;
         if (air && anim.Frames.Length == 1) rock += -8 * Math.Cos(Math.Clamp(p.Time / 0.6, 0, 1) * Math.PI);   // 起跳抬頭、落下低頭
 
-        if (p.Action == PetAction.Climb) PetRenderer.Tree(c, p.Lift);
+        if (p.Action == PetAction.Climb)
+        {
+            // 貓跳台立在地面上；貓往上爬時，地面相對於貓是往下移
+            if (_m.Props.TryGetValue("tree", out var tree) && tree.Width > 0 && tree.Height > 0)
+                Blit(c, tree, 11, p.Lift, 0, 1, 1, 1);
+            else PetRenderer.Tree(c, p.Lift);
+        }
         double lift = p.Action == PetAction.Climb ? 0 : p.Lift;
         // 逐格的跳躍圖本身已經畫出騰空的高度，程式的跳躍高度就只加一點點
         if (p.Action == PetAction.Jump && anim.Frames.Length > 1) lift *= 0.3;

@@ -14,11 +14,12 @@ SCALE = 0.5
 
 m = json.load(open(os.path.join(src, "sprites.json"), encoding="utf-8"))
 used = {f for a in m["actions"].values() for f in a["frames"]} | set(m.get("expressions", {}).values()) | KEEP
+used |= set(m.get("top", {}).get("frames", []))
 m["sprites"] = {k: v for k, v in m["sprites"].items() if k in used}
 
 shutil.rmtree(dst, ignore_errors=True)
 os.makedirs(dst)
-for name, s in m["sprites"].items():
+for name, s in list(m["sprites"].items()) + list(m.get("props", {}).items()):
     w, h = round(s["width"] * SCALE), round(s["height"] * SCALE)
     subprocess.run(["convert", os.path.join(src, s["file"]), "-filter", "Lanczos", "-resize", f"{w}x{h}!",
                     "-strip", "-define", "png:compression-level=9", os.path.join(dst, s["file"])], check=True)

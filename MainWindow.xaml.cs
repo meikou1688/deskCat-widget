@@ -95,9 +95,9 @@ public partial class MainWindow : Window
     /// 也就是貓站在那裡時身體不會蓋住文字、數字或按鈕的位置。
     /// 卡片上方要有 clearance 高的可見空間，貓才不會跑到面板外面。設定開著時不讓貓進來，以免妨礙操作。
     /// </summary>
-    public IEnumerable<(int Id, Rect Rect, List<(double A, double B)> Free)> PetPlatforms(double clearance, double catHeight, double catHalfWidth)
+    public IEnumerable<(int Id, Rect Rect, List<(double A, double B)> Free, List<(double A, double B)> Tall)> PetPlatforms(double clearance, double catHeight, double catHalfWidth, double treeHeight, double treeRight)
     {
-        var list = new List<(int, Rect, List<(double, double)>)>();
+        var list = new List<(int, Rect, List<(double, double)>, List<(double, double)>)>();
         if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
@@ -110,12 +110,19 @@ public partial class MainWindow : Window
             // 上緣要在看得到的範圍內，而且上方的空間夠貓站
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
 
-            // 從整段上緣扣掉上方有內容的部分，剩下的就是可以停的區段
+            list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, catHalfWidth, treeRight)));
+        }
+        return list;
+
+        // 從整段上緣扣掉上方 height 高度內有內容的部分，剩下的就是可以停的區段。
+        // left、right 是貓（或貓加上跳台）在落腳點左右各佔多寬
+        List<(double A, double B)> FreeSpans(Rect r, double height, double left, double right)
+        {
             var free = new List<(double A, double B)> { (r.Left, r.Right) };
             foreach (var o in _petObstacles)
             {
-                if (o.Bottom <= r.Top - catHeight || o.Top >= r.Top - 3) continue;
-                double a = o.Left - catHalfWidth, b = o.Right + catHalfWidth;
+                if (o.Bottom <= r.Top - height || o.Top >= r.Top - 3) continue;
+                double a = o.Left - right, b = o.Right + left;
                 var next = new List<(double A, double B)>();
                 foreach (var f in free)
                 {
@@ -125,9 +132,8 @@ public partial class MainWindow : Window
                 }
                 free = next;
             }
-            list.Add((i + 1, r, free));
+            return free;
         }
-        return list;
     }
 
     private void TestMeow_Click(object sender, RoutedEventArgs e) => _pet.TestMeow();
