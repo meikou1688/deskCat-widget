@@ -204,7 +204,7 @@ public partial class MainWindow : Window
         if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
-        double panelTop = 128 * _vm.Settings.Scale;
+        double panelTop = 158 * _vm.Settings.Scale;   // 標題列（時間與日期）以下才算，貓不能站到日期上
         for (int i = 0; i < Cards.Children.Count; i++)
         {
             if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
