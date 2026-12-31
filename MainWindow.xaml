@@ -112,6 +112,14 @@
                                                 Padding="10,3" Click="Help_Click" />
                                     </Grid>
 
+                                    <WrapPanel Margin="0,0,0,2">
+                                        <Button Style="{StaticResource GhostButton}" Content="檢查更新" Padding="10,3" Margin="0,0,6,6" Click="CheckUpdate_Click" />
+                                        <Button Style="{StaticResource PillButton}" Content="{Binding UpdateActionText}" Margin="0,0,6,6" Click="InstallUpdate_Click"
+                                                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="每天自動檢查新版本" IsChecked="{Binding Settings.CheckUpdates}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
                                     <TextBlock Text="背景透明度（文字不會變淡）" Style="{StaticResource Dim}" />
                                     <Slider Minimum="0.3" Maximum="1" Value="{Binding Settings.Opacity}" Margin="0,2,0,8" />
                                     <TextBlock Text="內容縮放（也可以按住 Ctrl 滾動滑鼠滾輪）" Style="{StaticResource Dim}" />
@@ -148,6 +156,7 @@
                                         <CheckBox Style="{StaticResource Check}" Content="行程" IsChecked="{Binding Settings.ShowCalendar}" />
                                         <CheckBox Style="{StaticResource Check}" Content="提醒與通知" IsChecked="{Binding Settings.ShowReminders}" />
                                         <CheckBox Style="{StaticResource Check}" Content="待辦與番茄鐘" IsChecked="{Binding Settings.ShowTodo}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="音樂控制" IsChecked="{Binding Settings.ShowMusic}" />
                                         <CheckBox Style="{StaticResource Check}" Content="網路速度" IsChecked="{Binding Settings.ShowNet}" />
                                         <CheckBox Style="{StaticResource Check}" Content="硬碟空間" IsChecked="{Binding Settings.ShowDisk}" />
                                         <CheckBox Style="{StaticResource Check}" Content="空氣品質" IsChecked="{Binding Settings.ShowAir}" />
@@ -507,6 +516,35 @@
                                         <Button Style="{StaticResource GhostButton}" Content="停止" Padding="10,3" Click="PomodoroStop_Click"
                                                 Visibility="{Binding PomodoroRunning, Converter={StaticResource BoolVis}}" />
                                     </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 音樂控制 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowMusic, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="音樂" />
+                                    <TextBlock Text="現在沒有播放中的音樂或影片。" Style="{StaticResource Dim}" Margin="0,4,0,0"
+                                               Visibility="{Binding NoMedia, Converter={StaticResource BoolVis}}" />
+                                    <StackPanel Visibility="{Binding HasMedia, Converter={StaticResource BoolVis}}" Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding MediaTitle}" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip="{Binding MediaTitle}" />
+                                        <TextBlock Text="{Binding MediaArtist}" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding HasArtist, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasMedia}">
+                                            <Button Style="{StaticResource MiniIcon}" Content="&#xE892;" ToolTip="上一首" FontSize="14" Width="30" Height="30" Tag="prev" Click="Media_Click" />
+                                            <Button Style="{StaticResource MiniIcon}" Content="{Binding PlayGlyph}" ToolTip="播放或暫停" FontSize="16" Width="30" Height="30" Tag="toggle" Click="Media_Click" />
+                                            <Button Style="{StaticResource MiniIcon}" Content="&#xE893;" ToolTip="下一首" FontSize="14" Width="30" Height="30" Tag="next" Click="Media_Click" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="10,0,6,0" Foreground="{StaticResource TextDim}" ToolTip="系統音量" />
+                                        <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" ToolTip="系統音量" />
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

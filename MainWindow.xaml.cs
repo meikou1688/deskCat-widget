@@ -76,6 +76,19 @@ public partial class MainWindow : Window
                 try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test.txt"), $"UseMyLocation={_vm.Settings.UseMyLocation} City={_vm.Settings.City} Status={_vm.CityStatus}"); } catch { }
             }
             if (test.Contains("almanac")) AlmanacButton.IsChecked = true;
+            if (test.Contains("update"))
+            {
+                // 驗證查詢、下載與 SHA-256 核對（不執行安裝程式）
+                _vm.SettingsOpen = true;
+                await _vm.CheckUpdateAsync(true);
+                string r = $"current={UpdateService.CurrentVersion} found={_vm.Update?.Version} sha={_vm.Update?.Sha256} status={_vm.UpdateStatus}";
+                if (_vm.Update is { Sha256.Length: 64 } u)
+                {
+                    try { var f = await UpdateService.DownloadAsync(u); r += $" downloaded={new FileInfo(f).Length} verified=ok"; }
+                    catch (Exception ex) { r += " download-failed=" + ex.Message; }
+                }
+                try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test-update.txt"), r); } catch { }
+            }
         };
 
         void ApplyLock()
@@ -540,6 +553,26 @@ public partial class MainWindow : Window
     private void PomodoroFocus_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(false);
     private void PomodoroBreak_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(true);
     private void PomodoroStop_Click(object sender, RoutedEventArgs e) => _vm.StopPomodoro();
+
+    // ───────── 音樂控制與更新 ─────────
+    private async void Media_Click(object sender, RoutedEventArgs e) => await _vm.MediaCommandAsync((sender as FrameworkElement)?.Tag as string ?? "toggle");
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await _vm.CheckUpdateAsync(true);
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Update is not { } u) return;
+        string? file = await _vm.DownloadUpdateAsync();
+        try
+        {
+            if (file == null) Process.Start(new ProcessStartInfo(u.PageUrl) { UseShellExecute = true });   // 免安裝版：開啟下載頁
+            else if (file.Length > 0)
+            {
+                SettingsStore.Save(_vm.Settings);
+                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });   // 安裝程式會先關掉舊版再安裝
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+    }
 
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 

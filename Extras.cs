@@ -31,6 +31,8 @@ public partial class MainViewModel
     private void TickExtras(DateTime now)
     {
         TickPomodoro(now);
+        TickMedia(now);
+        TickUpdate(now);
         try
         {
             if (Settings.ShowSystem && Settings.ShowNet)
@@ -189,5 +191,125 @@ public partial class MainViewModel
             }
         }
         catch { }
+    }
+
+    // ───────── 音樂控制 ─────────
+
+    private DateTime _mediaAt;
+    private bool _mediaBusy, _hasMedia, _mediaPlaying, _volumeFromSystem;
+    private string _mediaTitle = "", _mediaArtist = "";
+    private double _volume = 50;
+    public bool HasMedia { get => _hasMedia; private set { if (Set(ref _hasMedia, value)) Raise(nameof(NoMedia)); } }
+    public bool NoMedia => !_hasMedia;
+    public bool MediaPlaying { get => _mediaPlaying; private set { if (Set(ref _mediaPlaying, value)) Raise(nameof(PlayGlyph)); } }
+    public string PlayGlyph => _mediaPlaying ? "\uE769" : "\uE768";
+    public string MediaTitle { get => _mediaTitle; private set => Set(ref _mediaTitle, value); }
+    public string MediaArtist { get => _mediaArtist; private set { if (Set(ref _mediaArtist, value)) Raise(nameof(HasArtist)); } }
+    public bool HasArtist => _mediaArtist.Length > 0;
+    public double Volume
+    {
+        get => _volume;
+        set { if (Set(ref _volume, value) && !_volumeFromSystem) MediaService.SetVolume(value); }
+    }
+
+    private async void TickMedia(DateTime now)
+    {
+        if (!Settings.ShowMusic || _mediaBusy || (now - _mediaAt).TotalSeconds < 2) return;
+        _mediaAt = now; _mediaBusy = true;
+        try
+        {
+            var m = await MediaService.GetAsync();
+            HasMedia = m.HasSession;
+            MediaPlaying = m.Playing;
+            MediaTitle = m.Title.Length > 0 ? m.Title : m.HasSession ? "（沒有曲名）" : "";
+            MediaArtist = m.Artist;
+            if (MediaService.GetVolume() is { } v && Math.Abs(v - _volume) >= 1)
+            {
+                _volumeFromSystem = true;
+                Volume = v;
+                _volumeFromSystem = false;
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+        finally { _mediaBusy = false; }
+    }
+
+    public async Task MediaCommandAsync(string what)
+    {
+        if (what == "toggle") await MediaService.ToggleAsync();
+        else if (what == "next") await MediaService.NextAsync();
+        else await MediaService.PreviousAsync();
+        _mediaAt = DateTime.MinValue;
+    }
+
+    // ───────── 自動更新 ─────────
+
+    private readonly DateTime _startedAt = DateTime.Now;
+    private DateTime _updateCheckedAt = DateTime.MinValue;
+    private UpdateInfo? _update;
+    private bool _updateBusy;
+    private string _updateStatus = "";
+    public string UpdateStatus { get => _updateStatus; private set => Set(ref _updateStatus, value); }
+    public bool UpdateAvailable => _update != null;
+    public bool UpdateBusy { get => _updateBusy; private set => Set(ref _updateBusy, value); }
+    public string UpdateActionText => _update != null && UpdateService.CanInstall(_update) ? "下載並安裝" : "開啟下載頁";
+    public UpdateInfo? Update => _update;
+
+    private void TickUpdate(DateTime now)
+    {
+        // 啟動 20 秒後查第一次，之後每天一次
+        if (!Settings.CheckUpdates || (now - _startedAt).TotalSeconds < 20 || (now - _updateCheckedAt).TotalHours < 24) return;
+        _ = CheckUpdateAsync(false);
+    }
+
+    public async Task CheckUpdateAsync(bool manual)
+    {
+        if (UpdateBusy) return;
+        _updateCheckedAt = DateTime.Now;
+        UpdateBusy = true;
+        if (manual) UpdateStatus = "正在查詢最新版本…";
+        try
+        {
+            _update = await UpdateService.CheckAsync();
+            Raise(nameof(UpdateAvailable)); Raise(nameof(UpdateActionText));
+            if (_update == null) { UpdateStatus = manual ? "已經是最新版本了。" : ""; return; }
+            UpdateStatus = $"有新版本 {_update.Version}（目前 {UpdateService.CurrentVersion}）。" +
+                (UpdateService.CanInstall(_update) ? "按「下載並安裝」後會核對檔案再開啟安裝程式，設定都會保留。" : "免安裝版請到下載頁取得新版，設定都會保留。");
+            if (Settings.UpdateNotified != _update.Version)
+            {
+                Settings.UpdateNotified = _update.Version;
+                PushNotice("有新版本", $"桌面小工具 {_update.Version} 出來了，到設定就可以更新喵");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (manual) UpdateStatus = "查不到最新版本，可能是網路沒有連線：" + ex.Message;
+        }
+        finally { UpdateBusy = false; }
+    }
+
+    /// <summary>下載並核對新版安裝程式，回傳檔案路徑；不能在程式內安裝時回傳 null（由視窗開啟下載頁）。</summary>
+    public async Task<string?> DownloadUpdateAsync()
+    {
+        if (_update is not { } u || UpdateBusy) return null;
+        if (!UpdateService.CanInstall(u)) return null;
+        UpdateBusy = true;
+        try
+        {
+            int last = -1;
+            string file = await UpdateService.DownloadAsync(u, p =>
+            {
+                int pct = (int)(p * 100);
+                if (pct != last) { last = pct; UpdateStatus = $"正在下載 {u.Version}… {pct}%"; }
+            });
+            UpdateStatus = "檔案核對無誤，正在開啟安裝程式…";
+            return file;
+        }
+        catch (Exception ex)
+        {
+            UpdateStatus = "更新沒有完成：" + ex.Message + "。可以改到下載頁手動下載。";
+            return "";
+        }
+        finally { UpdateBusy = false; }
     }
 }

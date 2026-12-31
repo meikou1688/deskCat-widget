@@ -120,6 +120,12 @@ public class AppSettings : Observable
     public bool RainAlert { get => _rainAlert; set => Set(ref _rainAlert, value); }
     public int FocusMinutes { get => _focusMinutes; set => Set(ref _focusMinutes, Math.Clamp(value, 1, 180)); }
     public int BreakMinutes { get => _breakMinutes; set => Set(ref _breakMinutes, Math.Clamp(value, 1, 60)); }
+    private bool _showMusic = true, _checkUpdates = true;
+    public bool ShowMusic { get => _showMusic; set => Set(ref _showMusic, value); }
+    /// <summary>每天向 GitHub 發行頁查一次有沒有新版本（只查詢，不會自己安裝）。</summary>
+    public bool CheckUpdates { get => _checkUpdates; set => Set(ref _checkUpdates, value); }
+    /// <summary>已經用通知告知過的新版本號，避免每天重複提醒。</summary>
+    public string UpdateNotified { get; set; } = "";
     public ObservableCollection<TodoItem> Todos { get; set; } = new();
 
     /// <summary>溫度警示門檻（°C），0 表示關閉。</summary>
