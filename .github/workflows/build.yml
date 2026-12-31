@@ -201,11 +201,16 @@ jobs:
           Start-Sleep -Seconds 1
           $env:DESKWIDGET_PET_TEST = ''
           # 最小寬度（存了過窄的寬度，開啟時要放寬）、今日宜忌、設定頁開著時貓不能在面板外
-          foreach ($case in 'min', 'almanac', 'settings', 'locate', 'notices', 'notices-expand') {
+          foreach ($case in 'min', 'almanac', 'settings', 'locate', 'notices', 'notices-expand', 'batch1') {
             $cfg = @{ Scale = 1.0; Width = 368; Height = 620; Left = 330; Top = 60 }
             if ($case -eq 'min') { $cfg.Width = 200; $cfg.Scale = 1.25 }
             if ($case -eq 'settings') { $cfg.Width = 340; $cfg.Height = 560 }
             if ($case -eq 'locate') { $cfg.Height = 700; $cfg.Top = 0 }
+            if ($case -eq 'batch1') {
+              $cfg = @{ Scale = 1.0; Width = 800; Height = 690; Left = 100; Top = 0; ShowCalendar = $false; ShowReminders = $false }
+              $cfg.Notes = @(@{ Text = '在這裡寫下便利貼。' })
+              $cfg.Todos = @(@{ Text = '回覆客戶的信'; Done = $true }, @{ Text = '剪輯新影片' }, @{ Text = '買貓罐頭' })
+            }
             if ($case -like 'notices*') {
               $cfg = @{ Scale = 0.7; Width = 320; Height = 720; Left = 300; Top = 0; ShowWeather = $false; ShowSystem = $false; ShowNotes = $false; ShowCalendar = $false }
               $cfg.Notices = @(1..14 | ForEach-Object { @{ Time = ('2026-12-31T{0:00}:30:00' -f (23 - $_)); Title = '提醒'; Message = "第 $(15 - $_) 則通知：該喝水了喵" } })

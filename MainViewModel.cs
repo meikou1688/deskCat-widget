@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace DeskWidget;
 
-public class MainViewModel : Observable
+public partial class MainViewModel : Observable
 {
     private const string Dim = "#6B7180", Cool = "#4A4F5E", Warm = "#9A5B00", Hot = "#C62828";
 
@@ -36,6 +36,9 @@ public class MainViewModel : Observable
         Settings.PropertyChanged += (_, _) => ScheduleSave();
         Track(Settings.Notes);
         Track(Settings.Reminders);
+        Track(Settings.Todos);
+        Settings.Todos.CollectionChanged += (_, _) => RaiseTodos();
+        foreach (var t in Settings.Todos) t.PropertyChanged += (_, _) => Raise(nameof(TodoSummary));
         Settings.Notices.CollectionChanged += (_, _) => { ScheduleSave(); Raise(nameof(HasNotices)); RaiseNotices(); };
         Settings.Reminders.CollectionChanged += (_, _) => Raise(nameof(HasReminders));
 
@@ -114,6 +117,7 @@ public class MainViewModel : Observable
     {
         var now = DateTime.Now;
         FlushHeld();
+        TickExtras(now);
         TimeText = now.ToString("HH:mm");
         DateText = $"{now:M月d日} {WeatherService.WeekdayName(now.DayOfWeek)}";
         if (now.Date != _almanacDate)
@@ -424,6 +428,7 @@ public class MainViewModel : Observable
             Forecast.Clear();
             foreach (var d in w.Days) Forecast.Add(d);
             _weatherTimer.Interval = TimeSpan.FromMinutes(15);
+            _ = RefreshAirAndRainAsync();
         }
         catch
         {

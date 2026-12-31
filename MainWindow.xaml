@@ -147,6 +147,16 @@
                                         <CheckBox Style="{StaticResource Check}" Content="便利貼" IsChecked="{Binding Settings.ShowNotes}" />
                                         <CheckBox Style="{StaticResource Check}" Content="行程" IsChecked="{Binding Settings.ShowCalendar}" />
                                         <CheckBox Style="{StaticResource Check}" Content="提醒與通知" IsChecked="{Binding Settings.ShowReminders}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="待辦與番茄鐘" IsChecked="{Binding Settings.ShowTodo}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="網路速度" IsChecked="{Binding Settings.ShowNet}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="硬碟空間" IsChecked="{Binding Settings.ShowDisk}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="空氣品質" IsChecked="{Binding Settings.ShowAir}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="快下雨時提醒" IsChecked="{Binding Settings.RainAlert}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="番茄鐘：專心與休息各幾分鐘" Style="{StaticResource Dim}" Margin="0,8,0,4" />
+                                    <WrapPanel>
+                                        <TextBox Style="{StaticResource Field}" Width="60" Text="{Binding Settings.FocusMinutes, UpdateSourceTrigger=LostFocus}" Margin="0,0,6,0" />
+                                        <TextBox Style="{StaticResource Field}" Width="60" Text="{Binding Settings.BreakMinutes, UpdateSourceTrigger=LostFocus}" />
                                     </WrapPanel>
 
                                     <TextBlock Text="三花貓「飯糰」" Style="{StaticResource Dim}" FontWeight="Bold" Margin="0,12,0,0" />
@@ -283,6 +293,8 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0" />
                                     </Grid>
                                     <TextBlock Text="{Binding WeatherRange}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding AirText}" Style="{StaticResource Dim}" Margin="0,3,0,0"
+                                               Visibility="{Binding HasAir, Converter={StaticResource BoolVis}}" />
                                     <ItemsControl ItemsSource="{Binding Forecast}" Margin="-3,8,-3,0">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -358,6 +370,34 @@
                                                        Foreground="{Binding MemTempBrush, Converter={StaticResource HexBrush}}" />
                                         </Border>
                                     </Grid>
+                                    <!-- 網路速度 -->
+                                    <Grid Margin="0,12,0,0" Visibility="{Binding Settings.ShowNet, Converter={StaticResource BoolVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="網路" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Num}" FontSize="13" VerticalAlignment="Center"><Run Text="↓ " Foreground="{StaticResource Accent}" /><Run Text="{Binding NetDownText, Mode=OneWay}" /></TextBlock>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Num}" FontSize="13" VerticalAlignment="Center"><Run Text="↑ " Foreground="{StaticResource TextDim}" /><Run Text="{Binding NetUpText, Mode=OneWay}" /></TextBlock>
+                                    </Grid>
+                                    <!-- 硬碟空間 -->
+                                    <ItemsControl ItemsSource="{Binding Disks}" Visibility="{Binding Settings.ShowDisk, Converter={StaticResource BoolVis}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,12,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Foreground="{StaticResource TextDim}" Value="{Binding Percent, Mode=OneWay}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Text}" Style="{StaticResource Num}" FontSize="12.5" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Button Style="{StaticResource GhostButton}" Content="啟用 CPU 溫度…" Margin="0,12,0,0"
                                             HorizontalAlignment="Left" Click="OpenSettings_Click"
                                             Visibility="{Binding CpuTempMissing, Converter={StaticResource BoolVis}}" />
@@ -419,6 +459,57 @@
                             </StackPanel>
 
                             <!-- 行程 -->
+                            <!-- 待辦清單與番茄鐘 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowTodo, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource CardTitle}"><Run Text="待辦" /><Run Text="　" /><Run Text="{Binding TodoSummary, Mode=OneWay}" FontWeight="Normal" /></TextBlock>
+                                        <Button Style="{StaticResource MiniIcon}" Content="&#xE74D;" ToolTip="清除已完成的項目"
+                                                HorizontalAlignment="Right" FontSize="12" Click="TodoClearDone_Click"
+                                                Visibility="{Binding HasTodos, Converter={StaticResource BoolVis}}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Settings.Todos}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Done}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <TextBlock x:Name="t" Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="2" Style="{StaticResource MiniIcon}" Content="&#xE711;" ToolTip="刪除" FontSize="10" Click="TodoDelete_Click" />
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Done}" Value="True">
+                                                        <Setter TargetName="t" Property="TextDecorations" Value="Strikethrough" />
+                                                        <Setter TargetName="t" Property="Opacity" Value="0.55" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TodoBox" Style="{StaticResource Field}" KeyDown="TodoBox_KeyDown" ToolTip="寫下要做的事，按 Enter 加入" />
+                                        <Button Grid.Column="1" Style="{StaticResource PillButton}" Content="加入" Margin="6,0,0,0" Click="TodoAdd_Click" />
+                                    </Grid>
+                                    <!-- 番茄鐘 -->
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <TextBlock VerticalAlignment="Center" Margin="0,0,10,0"><Run Text="{Binding PomodoroLabel, Mode=OneWay}" FontWeight="Bold" /><Run Text=" " /><Run Text="{Binding PomodoroText, Mode=OneWay}" FontFamily="{StaticResource NumFont}" FontSize="16" FontWeight="Bold" /></TextBlock>
+                                        <Button Style="{StaticResource GhostButton}" Content="開始專心" Padding="10,3" Margin="0,0,6,0" Click="PomodoroFocus_Click" />
+                                        <Button Style="{StaticResource GhostButton}" Content="休息" Padding="10,3" Margin="0,0,6,0" Click="PomodoroBreak_Click" />
+                                        <Button Style="{StaticResource GhostButton}" Content="停止" Padding="10,3" Click="PomodoroStop_Click"
+                                                Visibility="{Binding PomodoroRunning, Converter={StaticResource BoolVis}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource Card}"
                                     Visibility="{Binding Settings.ShowCalendar, Converter={StaticResource BoolVis}}">
                                 <StackPanel>

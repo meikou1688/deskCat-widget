@@ -531,6 +531,16 @@ public partial class MainWindow : Window
     }
 
     private void MoreNotices_Click(object sender, RoutedEventArgs e) => _vm.NoticesExpanded = !_vm.NoticesExpanded;
+    // ───────── 待辦清單與番茄鐘 ─────────
+    private void AddTodoFromBox() { _vm.AddTodo(TodoBox.Text); TodoBox.Clear(); }
+    private void TodoAdd_Click(object sender, RoutedEventArgs e) => AddTodoFromBox();
+    private void TodoBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { AddTodoFromBox(); e.Handled = true; } }
+    private void TodoDelete_Click(object sender, RoutedEventArgs e) { if ((sender as FrameworkElement)?.DataContext is TodoItem t) _vm.RemoveTodo(t); }
+    private void TodoClearDone_Click(object sender, RoutedEventArgs e) => _vm.ClearDoneTodos();
+    private void PomodoroFocus_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(false);
+    private void PomodoroBreak_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(true);
+    private void PomodoroStop_Click(object sender, RoutedEventArgs e) => _vm.StopPomodoro();
+
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 
     /// <summary>拖曳邊緣或把手調整大小。Tag 是 Windows 的方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下。</summary>
