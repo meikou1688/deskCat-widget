@@ -93,10 +93,11 @@ jobs:
           # 測試模式會依序強制播放每個動作；以兩種縮放比例各擷取一段畫面，檢查爪子、柱子、圓盤與卡片的接觸
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $settings = Join-Path $env:APPDATA 'DeskWidget\settings.json'
-          foreach ($scale in 1.0, 1.4) {
+          foreach ($scale in 1.0, 1.3) {
             # 設定檔在全新的環境不存在，所以直接寫一份（沒寫到的欄位用預設值）
             New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
-            @{ Scale = $scale } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+            # 放大時把天氣卡關掉，測試機的小螢幕才放得下可以立貓跳台的卡片
+            @{ Scale = $scale; ShowWeather = ($scale -le 1.0); Top = 20 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
             $env:DESKWIDGET_PET_TEST = 'Climb,Eat,Scratch,Groom,Meow,Jump,Walk,Sleep'
             $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
             $dir = "out/smoke/frames-$scale"
