@@ -162,17 +162,15 @@ jobs:
             $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
             Start-Sleep -Seconds 7
             $h = [W]::FindWindow($null, '桌面小工具')
-            Write-Host "DRAGTEST lock=$lock start: $([W]::Rect($h))"
+            Write-Host "DRAGTEST lock=$lock start: $(Start-Sleep -Milliseconds 2600; (Get-Content $settings -Raw | ConvertFrom-Json | Select-Object Left, Top, Width, Height | ConvertTo-Json -Compress))"
             [W]::Drag(410, 503, 410, 766)     # 下緣把手拉到螢幕最底
-            Write-Host "DRAGTEST lock=$lock after bottom-resize: $([W]::Rect($h))"
+            Write-Host "DRAGTEST lock=$lock after bottom-resize: $(Start-Sleep -Milliseconds 2600; (Get-Content $settings -Raw | ConvertFrom-Json | Select-Object Left, Top, Width, Height | ConvertTo-Json -Compress))"
             [W]::Drag(605, 350, 900, 350)     # 右緣往右拉（會跨過兩欄的門檻）
-            Write-Host "DRAGTEST lock=$lock after right-resize: $([W]::Rect($h))"
+            Write-Host "DRAGTEST lock=$lock after right-resize: $(Start-Sleep -Milliseconds 2600; (Get-Content $settings -Raw | ConvertFrom-Json | Select-Object Left, Top, Width, Height | ConvertTo-Json -Compress))"
             [W]::Drag(440, 203, 320, 223)     # 抓標題列的空白處移動
-            Write-Host "DRAGTEST lock=$lock after move 1: $([W]::Rect($h))"
+            Write-Host "DRAGTEST lock=$lock after move 1: $(Start-Sleep -Milliseconds 2600; (Get-Content $settings -Raw | ConvertFrom-Json | Select-Object Left, Top, Width, Height | ConvertTo-Json -Compress))"
             [W]::Drag(320, 223, 2, 288)       # 拖到螢幕左緣再放開
-            Write-Host "DRAGTEST lock=$lock after move to left edge: $([W]::Rect($h))"
-            [W]::Drag(2, 288, 210, 228)
-            Write-Host "DRAGTEST lock=$lock after move back: $([W]::Rect($h))"
+            Write-Host "DRAGTEST lock=$lock after move to left edge: $(Start-Sleep -Milliseconds 2600; (Get-Content $settings -Raw | ConvertFrom-Json | Select-Object Left, Top, Width, Height | ConvertTo-Json -Compress))"
             $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
