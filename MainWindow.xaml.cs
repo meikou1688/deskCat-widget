@@ -204,7 +204,8 @@ public partial class MainWindow : Window
         if (!IsLoaded || Scroller.ActualHeight <= 0) return list;
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
-        double panelTop = 158 * _vm.Settings.Scale;   // 標題列（時間與日期）以下才算，貓不能站到日期上
+        double panelTop = 128 * _vm.Settings.Scale;
+        double headerBottom = HeaderBar.TransformToAncestor(this).TransformBounds(new Rect(0, 0, HeaderBar.ActualWidth, HeaderBar.ActualHeight)).Bottom;
         for (int i = 0; i < Cards.Children.Count; i++)
         {
             if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
@@ -213,7 +214,10 @@ public partial class MainWindow : Window
             // 上緣要在看得到的範圍內，而且上方的空間夠貓站
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
 
-            list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, treeLeft, treeRight)));
+            var free = FreeSpans(r, catHeight, catHalfWidth, catHalfWidth);
+            // 緊貼在時間日期下方、又沒有任何空位的卡片不算：貓站上去一定會擋到時間或日期
+            if (free.Count == 0 && r.Top - catHeight < headerBottom) continue;
+            list.Add((i + 1, r, free, FreeSpans(r, treeHeight, treeLeft, treeRight)));
         }
         // 貓跳台只立在面板裡面。面板裡通常沒有一整塊跟跳台一樣高的空白，
         // 這時改立在貓本來就能停的空位：跳台會暫時蓋到上方的內容（爬完就收起來，滑鼠靠近會變透明）。
