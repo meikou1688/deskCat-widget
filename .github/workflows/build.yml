@@ -122,8 +122,9 @@ jobs:
           foreach ($wide in 760, 1000) {
             if (Test-Path $settings) {
               $j = Get-Content $settings -Raw | ConvertFrom-Json
-              $j.Scale = 1.0; $j.Width = $wide; $j.Height = 640
+              $j.Scale = 1.0; $j.Width = $wide; $j.Height = 640; $j.Left = 12; $j.Top = 60
               $j | ConvertTo-Json -Depth 20 | Set-Content $settings -Encoding utf8
+              Write-Host "before: " ((Get-Content $settings -Raw | ConvertFrom-Json) | Select-Object Scale, Width, Height, Left, Top | ConvertTo-Json -Compress)
             }
             $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
             Start-Sleep -Seconds 9
@@ -135,6 +136,8 @@ jobs:
             $g.Dispose(); $bmp.Dispose()
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Start-Sleep -Seconds 1
+            Write-Host "after: " ((Get-Content $settings -Raw | ConvertFrom-Json) | Select-Object Scale, Width, Height, Left, Top | ConvertTo-Json -Compress)
+            if (Test-Path "$settings.bad") { Write-Host "settings.json.bad exists" }
           }
           $log = Join-Path $env:APPDATA 'DeskWidget\error.log'
           if (Test-Path $log) { Copy-Item $log out/smoke/error-pet-test.log; Get-Content $log }
