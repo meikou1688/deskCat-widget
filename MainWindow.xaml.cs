@@ -279,11 +279,69 @@ public partial class MainWindow : Window
         Top = tag[0] == 'T' ? area.Top + gap : area.Bottom - ActualHeight - gap;
     }
 
+    // 移動和調整大小都自己處理，不交給 Windows 的視窗拖曳。
+    // 交給 Windows 的話，面板一碰到螢幕邊緣就會被「貼齊」功能接手（例如把下緣拉到螢幕底會自動撐滿高度），
+    // 之後只要一移動，Windows 就把大小還原成貼齊前的樣子，看起來就是「一移動就縮回去」。
+    // 視窗設成 NoResize 之後 Windows 不再貼齊，大小只由下面這段程式決定。
+    private int _dragMode = -1;          // -1 沒有在拖；0 移動；其他是調整大小的方向代碼
+    private Point _dragFrom;             // 開始拖曳時滑鼠在螢幕上的位置（與裝置無關的單位）
+    private Rect _dragBounds;            // 開始拖曳時的視窗位置與大小
+
+    private Point CursorDip()
+    {
+        NativeMethods.GetCursorPos(out var pt);
+        var m = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        return m.Transform(new Point(pt.X, pt.Y));
+    }
+
+    private void BeginDrag(int mode)
+    {
+        _dragMode = mode;
+        _dragFrom = CursorDip();
+        _dragBounds = new Rect(Left, Top, Width, Height);
+        Root.CaptureMouse();
+    }
+
     private void Root_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_vm.Settings.LockPosition || e.ButtonState != MouseButtonState.Pressed) return;
-        try { DragMove(); } catch (InvalidOperationException) { }
+        BeginDrag(0);
     }
+
+    private void Root_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragMode < 0) return;
+        if (e.LeftButton != MouseButtonState.Pressed) { EndDrag(); return; }
+        var now = CursorDip();
+        double dx = now.X - _dragFrom.X, dy = now.Y - _dragFrom.Y;
+        var b = _dragBounds;
+        if (_dragMode == 0)
+        {
+            Left = b.X + dx;
+            Top = b.Y + dy;
+            return;
+        }
+        // 方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下
+        bool left = _dragMode is 1 or 7, right = _dragMode is 2 or 8, top = _dragMode == 3, bottom = _dragMode is 6 or 7 or 8;
+        double maxW = Math.Max(MinWidth, SystemParameters.VirtualScreenWidth), maxH = Math.Max(MinHeight, SystemParameters.VirtualScreenHeight);
+        double w = b.Width, h = b.Height, x = b.X, y = b.Y;
+        if (right) w = Math.Clamp(b.Width + dx, MinWidth, maxW);
+        if (left) { w = Math.Clamp(b.Width - dx, MinWidth, maxW); x = b.Right - w; }
+        if (bottom) h = Math.Clamp(b.Height + dy, MinHeight, maxH);
+        if (top) { h = Math.Clamp(b.Height - dy, MinHeight, maxH); y = b.Bottom - h; }
+        Left = x; Top = y; Width = w; Height = h;
+    }
+
+    private void EndDrag()
+    {
+        if (_dragMode < 0) return;
+        _dragMode = -1;
+        if (Root.IsMouseCaptured) Root.ReleaseMouseCapture();
+        RememberBounds();
+    }
+
+    private void Root_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => EndDrag();
+    private void Root_LostMouseCapture(object sender, MouseEventArgs e) { if (_dragMode >= 0) { _dragMode = -1; RememberBounds(); } }
 
     private void Root_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -426,8 +484,7 @@ public partial class MainWindow : Window
         if (_vm.Settings.LockLayout) return;
         if (!int.TryParse((sender as FrameworkElement)?.Tag as string, out int direction)) return;
         e.Handled = true;
-        NativeMethods.SendMessage(_hwnd, NativeMethods.WM_SYSCOMMAND,
-            (IntPtr)(NativeMethods.SC_SIZE + direction), IntPtr.Zero);
+        BeginDrag(direction);
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).ExitApp();
     private void TestNotice_Click(object sender, RoutedEventArgs e) => _vm.PushNotice("測試通知", "通知會像這樣出現喵");

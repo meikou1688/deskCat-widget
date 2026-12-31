@@ -3,12 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DeskWidget"
         Title="桌面小工具" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ShowInTaskbar="False" MinWidth="270" MinHeight="230" Width="368" Height="900"
+        ShowInTaskbar="False" ResizeMode="NoResize" MinWidth="270" MinHeight="230" Width="368" Height="900"
         Topmost="{Binding Settings.Topmost}"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}" FontSize="13.5"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <!-- 視窗上方 128px 是透明的，留給趴在面板上緣的三花貓和對話泡泡 -->
-    <Grid x:Name="Root" MouseLeftButtonDown="Root_MouseLeftButtonDown" PreviewMouseWheel="Root_PreviewMouseWheel">
+    <Grid x:Name="Root" MouseLeftButtonDown="Root_MouseLeftButtonDown" PreviewMouseWheel="Root_PreviewMouseWheel"
+          MouseMove="Root_MouseMove" MouseLeftButtonUp="Root_MouseLeftButtonUp" LostMouseCapture="Root_LostMouseCapture">
         <Grid.LayoutTransform>
             <ScaleTransform ScaleX="{Binding Settings.Scale}" ScaleY="{Binding Settings.Scale}" />
         </Grid.LayoutTransform>

@@ -140,6 +140,48 @@ jobs:
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Start-Sleep -Seconds 1
           }
+          # 模擬滑鼠：先拉大（把下緣拉到螢幕底、右緣往右拉），再拖動位置，比對前後的視窗大小
+          Add-Type @'
+          using System; using System.Runtime.InteropServices; using System.Text;
+          public static class W {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+            public static string Rect(IntPtr h) { RECT r; GetWindowRect(h, out r); return r.L + "," + r.T + " " + (r.R - r.L) + "x" + (r.B - r.T); }
+            public static void Drag(int x0, int y0, int x1, int y1) {
+              SetCursorPos(x0, y0); System.Threading.Thread.Sleep(200); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(150);
+              for (int i = 1; i <= 12; i++) { SetCursorPos(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12); System.Threading.Thread.Sleep(40); }
+              System.Threading.Thread.Sleep(200); mouse_event(4, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(400);
+            }
+          }
+          '@
+          foreach ($lock in $false, $true) {
+            @{ Scale = 1.0; Width = 420; Height = 480; Left = 200; Top = 40; LockLayout = $lock } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+            $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+            Start-Sleep -Seconds 7
+            $h = [W]::FindWindow($null, '桌面小工具')
+            Write-Host "DRAGTEST lock=$lock start: $([W]::Rect($h))"
+            [W]::Drag(410, 503, 410, 766)     # 下緣把手拉到螢幕最底
+            Write-Host "DRAGTEST lock=$lock after bottom-resize: $([W]::Rect($h))"
+            [W]::Drag(605, 350, 900, 350)     # 右緣往右拉（會跨過兩欄的門檻）
+            Write-Host "DRAGTEST lock=$lock after right-resize: $([W]::Rect($h))"
+            [W]::Drag(440, 203, 320, 223)     # 抓標題列的空白處移動
+            Write-Host "DRAGTEST lock=$lock after move 1: $([W]::Rect($h))"
+            [W]::Drag(320, 223, 2, 288)       # 拖到螢幕左緣再放開
+            Write-Host "DRAGTEST lock=$lock after move to left edge: $([W]::Rect($h))"
+            [W]::Drag(2, 288, 210, 228)
+            Write-Host "DRAGTEST lock=$lock after move back: $([W]::Rect($h))"
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("$PWD/out/smoke/drag-lock-$lock.png")
+            $g.Dispose(); $bmp.Dispose()
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Start-Sleep -Seconds 1
+          }
           # 每一組背景色調各擷取一張
           foreach ($theme in 'cream', 'cloud', 'mint', 'sakura', 'sky', 'sunset') {
             @{ Scale = 1.0; Theme = $theme; Width = 368; Height = 620; Left = 330; Top = 110 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
