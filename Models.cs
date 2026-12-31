@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -80,6 +81,9 @@ public class AppSettings : Observable
     public double Scale { get => _scale; set => Set(ref _scale, Math.Clamp(value, 0.6, 2.0)); }
     public bool Topmost { get => _topmost; set => Set(ref _topmost, value); }
     public bool LockPosition { get => _lockPosition; set => Set(ref _lockPosition, value); }
+    private string _theme = "cream";
+    /// <summary>背景色調的代號（見 Themes）。</summary>
+    public string Theme { get => _theme; set => Set(ref _theme, value ?? "cream"); }
     private bool _lockLayout;
     /// <summary>鎖定版面：不能調整大小（拖曳邊緣、Ctrl＋滾輪、設定裡的滑桿）。</summary>
     public bool LockLayout { get => _lockLayout; set => Set(ref _lockLayout, value); }
@@ -194,4 +198,22 @@ public static class SettingsStore
             // 存檔失敗不應該讓小工具當掉
         }
     }
+}
+
+/// <summary>一組背景色調：面板是由上到下的漸層，卡片是蓋在上面的淺色。全部都是淺色系，深色文字在各種透明度下都看得清楚。</summary>
+public record ThemeDef(string Id, string Name, string[] Panel, string Card);
+
+public static class Themes
+{
+    public static ThemeDef[] All { get; } =
+    {
+        new("cream", "奶油蜜橘", new[] { "#FFF7E8", "#FFE2BF" }, "#FFFBF3"),
+        new("cloud", "雲朵白", new[] { "#FFFFFF", "#FFFFFF" }, "#EEF1F6"),
+        new("mint", "薄荷青", new[] { "#ECF9F4", "#C9ECE2" }, "#F8FDFB"),
+        new("sakura", "櫻花粉", new[] { "#FFF1F4", "#F8D3DE" }, "#FFF9FB"),
+        new("sky", "晴空藍", new[] { "#ECF4FF", "#CBDDF8" }, "#F8FBFF"),
+        new("sunset", "晚霞", new[] { "#FFEBCB", "#FFD2CF", "#D8D3F8" }, "#FFFBF8"),
+    };
+
+    public static ThemeDef Get(string? id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
 }

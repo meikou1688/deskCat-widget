@@ -17,7 +17,7 @@
         <Border Margin="0,128,0,0" Padding="14,0,14,20" Background="#01FFFFFF">
             <Grid>
                 <!-- 面板底色與陰影。透明度只作用在背景，文字和圖示保持不透明 -->
-                <Border CornerRadius="28" Background="{StaticResource PanelBg}" Opacity="{Binding Settings.Opacity}">
+                <Border CornerRadius="28" Background="{DynamicResource PanelBg}" Opacity="{Binding Settings.Opacity}">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="#1E233C" Opacity="0.24" />
                     </Border.Effect>
@@ -71,6 +71,8 @@
                                     <TextBlock Text="內容縮放（也可以按住 Ctrl 滾動滑鼠滾輪）" Style="{StaticResource Dim}" />
                                     <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="2" Value="{Binding Settings.Scale}" Margin="0,2,0,2" />
                                     <CheckBox Content="鎖定版面（不能調整大小）" IsChecked="{Binding Settings.LockLayout}" Margin="0,2,0,8" />
+                                    <TextBlock Text="背景色調" Style="{StaticResource Dim}" />
+                                    <WrapPanel x:Name="ThemeBox" Margin="0,4,0,8" />
 
                                     <WrapPanel>
                                         <CheckBox Style="{StaticResource Check}" Content="保持在最上層" IsChecked="{Binding Settings.Topmost}" />

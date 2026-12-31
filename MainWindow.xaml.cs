@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         RestoreSavedBounds();
         AutoStartBox.IsChecked = IsAutoStartEnabled();
         ApplyOpacity();
+        BuildThemeBox();
         // 面板拉寬到一定寬度就分成兩欄（便利貼、行程、提醒、通知在左，天氣和系統監控在右）。
         // 進入和離開用不同的門檻，才不會在邊界附近來回跳動
         void ApplyColumns()
@@ -56,7 +57,8 @@ public partial class MainWindow : Window
         _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.LockLayout)) ApplyLock(); };
         _vm.Settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(AppSettings.Opacity)) ApplyOpacity();
+            if (e.PropertyName is nameof(AppSettings.Opacity) or nameof(AppSettings.Theme)) ApplyOpacity();
+            if (e.PropertyName == nameof(AppSettings.Theme)) BuildThemeBox();
         };
         _pet = new Pet.PetHost(this, vm);
         Loaded += (_, _) => _pet.Refresh();
@@ -68,9 +70,41 @@ public partial class MainWindow : Window
     /// <summary>透明度只作用在背景：面板與便利貼用繫結，卡片底色在這裡換成帶透明度的筆刷。</summary>
     private void ApplyOpacity()
     {
-        var brush = new SolidColorBrush(Color.FromRgb(0xEE, 0xF1, 0xF6)) { Opacity = _vm.Settings.Opacity };
+        var theme = Themes.Get(_vm.Settings.Theme);
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(theme.Card)) { Opacity = _vm.Settings.Opacity };
         brush.Freeze();
         Application.Current.Resources["CardBg"] = brush;
+        Application.Current.Resources["PanelBg"] = PanelBrush(theme);
+    }
+
+    /// <summary>面板背景：由上到下的柔和漸層。</summary>
+    private static Brush PanelBrush(ThemeDef theme)
+    {
+        var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0.35, 1) };
+        for (int i = 0; i < theme.Panel.Length; i++)
+            g.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(theme.Panel[i]), theme.Panel.Length == 1 ? 0 : (double)i / (theme.Panel.Length - 1)));
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>設定裡的色調選擇：每組一個圓形色票，目前選的那一個有深色外框。</summary>
+    private void BuildThemeBox()
+    {
+        ThemeBox.Children.Clear();
+        foreach (var t in Themes.All)
+        {
+            bool on = Themes.Get(_vm.Settings.Theme).Id == t.Id;
+            var swatch = new Border
+            {
+                Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Margin = new Thickness(0, 0, 8, 4),
+                Background = PanelBrush(t), Cursor = Cursors.Hand, ToolTip = t.Name,
+                BorderThickness = new Thickness(on ? 2.5 : 1),
+                BorderBrush = on ? (Brush)FindResource("Text") : (Brush)FindResource("FieldBorder"),
+            };
+            string id = t.Id;
+            swatch.MouseLeftButtonDown += (_, e) => { _vm.Settings.Theme = id; e.Handled = true; };
+            ThemeBox.Children.Add(swatch);
+        }
     }
 
     private readonly List<Rect> _petObstacles = new();

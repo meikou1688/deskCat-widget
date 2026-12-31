@@ -131,6 +131,19 @@ jobs:
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Start-Sleep -Seconds 1
           }
+          # 每一組背景色調各擷取一張
+          foreach ($theme in 'cream', 'cloud', 'mint', 'sakura', 'sky', 'sunset') {
+            @{ Scale = 1.0; Theme = $theme; Width = 368; Height = 620; Left = 330; Top = 110 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+            $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+            Start-Sleep -Seconds 8
+            $bmp = New-Object System.Drawing.Bitmap 420, 700
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(304, 20, 0, 0, $bmp.Size)
+            $bmp.Save("$PWD/out/smoke/theme-$theme.png")
+            $g.Dispose(); $bmp.Dispose()
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Start-Sleep -Seconds 1
+          }
           Remove-Item $settings -ErrorAction SilentlyContinue
           $log = Join-Path $env:APPDATA 'DeskWidget\error.log'
           if (Test-Path $log) { Copy-Item $log out/smoke/error-pet-test.log; Get-Content $log }
