@@ -76,6 +76,19 @@ public partial class MainWindow : Window
                 try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test.txt"), $"UseMyLocation={_vm.Settings.UseMyLocation} City={_vm.Settings.City} Status={_vm.CityStatus}"); } catch { }
             }
             if (test.Contains("almanac")) AlmanacButton.IsChecked = true;
+            if (test.Contains("update"))
+            {
+                // 驗證查詢、下載與 SHA-256 核對（不執行安裝程式）
+                _vm.SettingsOpen = true;
+                await _vm.CheckUpdateAsync(true);
+                string r = $"current={UpdateService.CurrentVersion} found={_vm.Update?.Version} sha={_vm.Update?.Sha256} status={_vm.UpdateStatus}";
+                if (_vm.Update is { Sha256.Length: 64 } u)
+                {
+                    try { var f = await UpdateService.DownloadAsync(u); r += $" downloaded={new FileInfo(f).Length} verified=ok"; }
+                    catch (Exception ex) { r += " download-failed=" + ex.Message; }
+                }
+                try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test-update.txt"), r); } catch { }
+            }
         };
 
         void ApplyLock()
@@ -85,6 +98,7 @@ public partial class MainWindow : Window
             ScaleSlider.IsEnabled = !locked;
         }
         ApplyLock();
+        BuildInfoSettings();
         _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.LockLayout)) ApplyLock(); };
         _vm.Settings.PropertyChanged += (_, e) =>
         {
@@ -93,6 +107,9 @@ public partial class MainWindow : Window
         };
         _pet = new Pet.PetHost(this, vm);
         Loaded += (_, _) => _pet.Refresh();
+        Loaded += (_, _) => EnsureOnScreen();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+            Dispatcher.BeginInvoke(new Action(EnsureOnScreen), System.Windows.Threading.DispatcherPriority.Background);
         LayoutUpdated += (_, _) => _petObstaclesDirty = true;
         LocationChanged += (_, _) => RememberBounds();
         SizeChanged += (_, _) => RememberBounds();
@@ -158,7 +175,9 @@ public partial class MainWindow : Window
             for (int i = 0; i < n; i++)
             {
                 var child = VisualTreeHelper.GetChild(node, i);
-                if (child is not FrameworkElement fe || !fe.IsVisible) continue;
+                // Viewbox 內部多包一層不是 FrameworkElement 的容器，要繼續往裡面找（時間和日期就在裡面）
+                if (child is not FrameworkElement fe) { Collect(child); continue; }
+                if (!fe.IsVisible) continue;
                 bool content = fe switch
                 {
                     TextBlock t => !string.IsNullOrWhiteSpace(t.Text) || t.Inlines.Count > 0,
@@ -188,6 +207,7 @@ public partial class MainWindow : Window
         RefreshPetObstacles();
         var view = Scroller.TransformToAncestor(this).TransformBounds(new Rect(0, 0, Scroller.ActualWidth, Scroller.ActualHeight));
         double panelTop = 128 * _vm.Settings.Scale;
+        double headerBottom = HeaderBar.TransformToAncestor(this).TransformBounds(new Rect(0, 0, HeaderBar.ActualWidth, HeaderBar.ActualHeight)).Bottom;
         for (int i = 0; i < Cards.Children.Count; i++)
         {
             if (Cards.Children[i] is not FrameworkElement card || !card.IsVisible || card.ActualHeight < 1) continue;
@@ -196,7 +216,10 @@ public partial class MainWindow : Window
             // 上緣要在看得到的範圍內，而且上方的空間夠貓站
             if (r.Top < view.Top - 2 || r.Top > view.Bottom - 6 || r.Top - clearance < panelTop) continue;
 
-            list.Add((i + 1, r, FreeSpans(r, catHeight, catHalfWidth, catHalfWidth), FreeSpans(r, treeHeight, treeLeft, treeRight)));
+            var free = FreeSpans(r, catHeight, catHalfWidth, catHalfWidth);
+            // 緊貼在時間日期下方、又沒有任何空位的卡片不算：貓站上去一定會擋到時間或日期
+            if (free.Count == 0 && r.Top - catHeight < headerBottom) continue;
+            list.Add((i + 1, r, free, FreeSpans(r, treeHeight, treeLeft, treeRight)));
         }
         // 貓跳台只立在面板裡面。面板裡通常沒有一整塊跟跳台一樣高的空白，
         // 這時改立在貓本來就能停的空位：跳台會暫時蓋到上方的內容（爬完就收起來，滑鼠靠近會變透明）。
@@ -301,13 +324,20 @@ public partial class MainWindow : Window
         _vm.ScheduleSave();
     }
 
-    private void Corner_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// 面板跑到看不到的地方（例如拔掉第二個螢幕、改了螢幕排列）時，搬回主螢幕右上角。
+    /// 啟動、重新叫出面板、螢幕設定改變時都會檢查。
+    /// </summary>
+    private void EnsureOnScreen()
     {
+        if (!IsLoaded || WindowState != WindowState.Normal || _dragMode >= 0) return;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (NativeMethods.HeaderOnAnyMonitor(hwnd)) return;
         var area = SystemParameters.WorkArea;
-        const double gap = 16;
-        string tag = (sender as FrameworkElement)?.Tag as string ?? "TR";
-        Left = tag[1] == 'L' ? area.Left + gap : area.Right - ActualWidth - gap;
-        Top = tag[0] == 'T' ? area.Top + gap : area.Bottom - ActualHeight - gap;
+        Width = Math.Min(Width, Math.Max(MinWidth, area.Width - 48));
+        Height = Math.Min(Height, Math.Max(MinHeight, area.Height - 48));
+        Left = area.Right - Width - 24;
+        Top = area.Top + 24;
     }
 
     // 移動和調整大小都自己處理，不交給 Windows 的視窗拖曳。
@@ -414,6 +444,7 @@ public partial class MainWindow : Window
         Show();
         (Application.Current as App)?.HideToast();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        EnsureOnScreen();
         Activate();
     }
 
@@ -531,6 +562,60 @@ public partial class MainWindow : Window
     }
 
     private void MoreNotices_Click(object sender, RoutedEventArgs e) => _vm.NoticesExpanded = !_vm.NoticesExpanded;
+    // ───────── 待辦清單與番茄鐘 ─────────
+    private void AddTodoFromBox() { _vm.AddTodo(TodoBox.Text); TodoBox.Clear(); }
+    private void TodoAdd_Click(object sender, RoutedEventArgs e) => AddTodoFromBox();
+    private void TodoBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { AddTodoFromBox(); e.Handled = true; } }
+    private void TodoDelete_Click(object sender, RoutedEventArgs e) { if ((sender as FrameworkElement)?.DataContext is TodoItem t) _vm.RemoveTodo(t); }
+    private void TodoClearDone_Click(object sender, RoutedEventArgs e) => _vm.ClearDoneTodos();
+    private void PomodoroFocus_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(false);
+    private void PomodoroBreak_Click(object sender, RoutedEventArgs e) => _vm.StartPomodoro(true);
+    private void PomodoroStop_Click(object sender, RoutedEventArgs e) => _vm.StopPomodoro();
+
+    // ───────── 音樂控制與更新 ─────────
+    private async void Media_Click(object sender, RoutedEventArgs e) => await _vm.MediaCommandAsync((sender as FrameworkElement)?.Tag as string ?? "toggle");
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await _vm.CheckUpdateAsync(true);
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Update is not { } u) return;
+        string? file = await _vm.DownloadUpdateAsync();
+        try
+        {
+            if (file == null) Process.Start(new ProcessStartInfo(u.PageUrl) { UseShellExecute = true });   // 免安裝版：開啟下載頁
+            else if (file.Length > 0)
+            {
+                SettingsStore.Save(_vm.Settings);
+                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });   // 安裝程式會先關掉舊版再安裝
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+    }
+
+    // ───────── 資訊區塊 ─────────
+    private void News_Click(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is NewsItem n && InfoService.IsWebUrl(n.Url))
+            try { Process.Start(new ProcessStartInfo(n.Url) { UseShellExecute = true }); } catch { }
+    }
+
+    /// <summary>設定裡的城市勾選與新聞來源按鈕。</summary>
+    private void BuildInfoSettings()
+    {
+        foreach (var c in InfoService.Cities)
+        {
+            var box = new CheckBox { Content = c.Name, Style = (Style)FindResource("Check"), IsChecked = _vm.Settings.WorldCities.Contains(c.Name) };
+            box.Click += (_, _) => _vm.ToggleWorldCity(c.Name, box.IsChecked == true);
+            WorldCityBox.Children.Add(box);
+        }
+        foreach (var p in InfoService.NewsPresets)
+        {
+            var b = new Button { Content = p.Name, Style = (Style)FindResource("GhostButton"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 6) };
+            b.Click += (_, _) => _vm.Settings.NewsFeed = p.Url;
+            NewsBox.Children.Add(b);
+        }
+    }
+
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 
     /// <summary>拖曳邊緣或把手調整大小。Tag 是 Windows 的方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下。</summary>

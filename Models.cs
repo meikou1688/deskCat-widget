@@ -109,6 +109,36 @@ public class AppSettings : Observable
     public bool ShowNotes { get => _showNotes; set => Set(ref _showNotes, value); }
     public bool ShowReminders { get => _showReminders; set => Set(ref _showReminders, value); }
 
+    // 0.7.0 新增的區塊與選項
+    private bool _showNet = true, _showDisk = true, _showTodo = true, _showAir = true, _rainAlert = true;
+    private int _focusMinutes = 25, _breakMinutes = 5;
+    public bool ShowNet { get => _showNet; set => Set(ref _showNet, value); }
+    public bool ShowDisk { get => _showDisk; set => Set(ref _showDisk, value); }
+    public bool ShowTodo { get => _showTodo; set => Set(ref _showTodo, value); }
+    public bool ShowAir { get => _showAir; set => Set(ref _showAir, value); }
+    /// <summary>一小時內可能下雨時提醒。</summary>
+    public bool RainAlert { get => _rainAlert; set => Set(ref _rainAlert, value); }
+    public int FocusMinutes { get => _focusMinutes; set => Set(ref _focusMinutes, Math.Clamp(value, 1, 180)); }
+    public int BreakMinutes { get => _breakMinutes; set => Set(ref _breakMinutes, Math.Clamp(value, 1, 60)); }
+    // 「資訊」區塊
+    private bool _showWorld = true, _showMarket = true, _showNews = true;
+    private string _fxCodes = "USD, JPY, EUR, CNY", _stockCodes = "2330, 0050", _newsFeed = "https://feeds.feedburner.com/rsscna/intworld";
+    public bool ShowWorld { get => _showWorld; set => Set(ref _showWorld, value); }
+    public bool ShowMarket { get => _showMarket; set => Set(ref _showMarket, value); }
+    public bool ShowNews { get => _showNews; set => Set(ref _showNews, value); }
+    /// <summary>世界時鐘要顯示的城市（名稱見 InfoService.Cities）。</summary>
+    public List<string> WorldCities { get; set; } = new() { "東京", "紐約", "倫敦" };
+    public string FxCodes { get => _fxCodes; set => Set(ref _fxCodes, value ?? ""); }
+    public string StockCodes { get => _stockCodes; set => Set(ref _stockCodes, value ?? ""); }
+    public string NewsFeed { get => _newsFeed; set => Set(ref _newsFeed, (value ?? "").Trim()); }
+    private bool _showMusic = true, _checkUpdates = true;
+    public bool ShowMusic { get => _showMusic; set => Set(ref _showMusic, value); }
+    /// <summary>每天向 GitHub 發行頁查一次有沒有新版本（只查詢，不會自己安裝）。</summary>
+    public bool CheckUpdates { get => _checkUpdates; set => Set(ref _checkUpdates, value); }
+    /// <summary>已經用通知告知過的新版本號，避免每天重複提醒。</summary>
+    public string UpdateNotified { get; set; } = "";
+    public ObservableCollection<TodoItem> Todos { get; set; } = new();
+
     /// <summary>溫度警示門檻（°C），0 表示關閉。</summary>
     public int TempAlert { get => _tempAlert; set => Set(ref _tempAlert, Math.Clamp(value, 0, 120)); }
 
@@ -170,6 +200,8 @@ public static class SettingsStore
                 {
                     s.Notes ??= new();
                     s.Reminders ??= new();
+                    s.Todos ??= new();
+                    s.WorldCities ??= new();
                     s.Notices ??= new();
                     return s;
                 }
@@ -219,4 +251,13 @@ public static class Themes
     };
 
     public static ThemeDef Get(string? id) => All.FirstOrDefault(t => t.Id == id) ?? All[0];
+}
+
+/// <summary>待辦事項。</summary>
+public class TodoItem : Observable
+{
+    private string _text = "";
+    private bool _done;
+    public string Text { get => _text; set => Set(ref _text, value); }
+    public bool Done { get => _done; set => Set(ref _done, value); }
 }

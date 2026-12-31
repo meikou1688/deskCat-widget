@@ -31,7 +31,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- 標題列 -->
-                    <Grid Margin="0,6,0,12">
+                    <Grid x:Name="HeaderBar" Margin="0,6,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -40,7 +40,10 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="{Binding TimeText}" Style="{StaticResource Num}" FontSize="28" VerticalAlignment="Center" />
+                        <!-- 時間是面板的主角；空間不夠時等比例縮小，不會被按鈕遮住 -->
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding TimeText}" Style="{StaticResource Num}" FontSize="46" FontWeight="Bold" />
+                        </Viewbox>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <ToggleButton Style="{StaticResource IconToggle}" Content="&#xE718;" ToolTip="固定位置"
                                           IsChecked="{Binding Settings.LockPosition}" Margin="0,0,6,0" />
@@ -52,11 +55,12 @@
                                     Click="Hide_Click" />
                         </StackPanel>
                         <!-- 第二行：日期、農曆，以及說明今日宜忌的問號 -->
-                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="1,4,0,0">
-                            <TextBlock Foreground="{StaticResource TextDim}" FontSize="13" VerticalAlignment="Center">
+                        <Viewbox Grid.Row="1" Grid.ColumnSpan="2" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="1,2,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Foreground="{StaticResource Text}" FontSize="16.5" FontWeight="SemiBold" VerticalAlignment="Center">
                                 <Run Text="{Binding DateText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LunarText, Mode=OneWay}" />
                             </TextBlock>
-                            <ToggleButton x:Name="AlmanacButton" Content="?" ToolTip="今天農曆的宜忌" Margin="6,0,0,0" Width="20" Height="20"
+                            <ToggleButton x:Name="AlmanacButton" Content="?" ToolTip="今天農曆的宜忌" Margin="8,0,0,0" Width="22" Height="22"
                                           FontSize="12" FontWeight="Bold" Padding="0" Cursor="Hand" Focusable="False"
                                           Foreground="{StaticResource TextDim}" Background="Transparent" BorderBrush="{StaticResource FieldBorder}">
                                 <ToggleButton.Template>
@@ -72,7 +76,9 @@
                                     </ControlTemplate>
                                 </ToggleButton.Template>
                             </ToggleButton>
-                            <Popup PlacementTarget="{Binding ElementName=AlmanacButton}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-120"
+                        </StackPanel>
+                        </Viewbox>
+                            <Popup Grid.Row="1" PlacementTarget="{Binding ElementName=AlmanacButton}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-120"
                                    StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                                    IsOpen="{Binding IsChecked, ElementName=AlmanacButton, Mode=TwoWay}">
                                 <Border Background="#FFFFFF" CornerRadius="16" Padding="16,14" Margin="8" MaxWidth="320" BorderBrush="{StaticResource FieldBorder}" BorderThickness="1">
@@ -95,7 +101,6 @@
                                     </StackPanel>
                                 </Border>
                             </Popup>
-                        </StackPanel>
                     </Grid>
 
                     <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
@@ -112,6 +117,14 @@
                                                 Padding="10,3" Click="Help_Click" />
                                     </Grid>
 
+                                    <WrapPanel Margin="0,0,0,2">
+                                        <Button Style="{StaticResource GhostButton}" Content="檢查更新" Padding="10,3" Margin="0,0,6,6" Click="CheckUpdate_Click" />
+                                        <Button Style="{StaticResource PillButton}" Content="{Binding UpdateActionText}" Margin="0,0,6,6" Click="InstallUpdate_Click"
+                                                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="每天自動檢查新版本" IsChecked="{Binding Settings.CheckUpdates}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
                                     <TextBlock Text="背景透明度（文字不會變淡）" Style="{StaticResource Dim}" />
                                     <Slider Minimum="0.3" Maximum="1" Value="{Binding Settings.Opacity}" Margin="0,2,0,8" />
                                     <TextBlock Text="內容縮放（也可以按住 Ctrl 滾動滑鼠滾輪）" Style="{StaticResource Dim}" />
@@ -127,13 +140,6 @@
                                         <CheckBox Style="{StaticResource Check}" Content="通知音效" IsChecked="{Binding Settings.Sound}" />
                                     </WrapPanel>
 
-                                    <TextBlock Text="放到畫面角落" Style="{StaticResource Dim}" Margin="0,8,0,4" />
-                                    <WrapPanel>
-                                        <Button Style="{StaticResource GhostButton}" Content="左上" Tag="TL" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="右上" Tag="TR" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="左下" Tag="BL" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="右下" Tag="BR" Click="Corner_Click" />
-                                    </WrapPanel>
 
                                     <TextBlock Text="顯示與隱藏的快捷鍵（點一下輸入框，再按下新的組合鍵）" Style="{StaticResource Dim}" Margin="0,12,0,4" />
                                     <TextBox Style="{StaticResource Field}" Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True"
@@ -147,6 +153,29 @@
                                         <CheckBox Style="{StaticResource Check}" Content="便利貼" IsChecked="{Binding Settings.ShowNotes}" />
                                         <CheckBox Style="{StaticResource Check}" Content="行程" IsChecked="{Binding Settings.ShowCalendar}" />
                                         <CheckBox Style="{StaticResource Check}" Content="提醒與通知" IsChecked="{Binding Settings.ShowReminders}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="待辦與番茄鐘" IsChecked="{Binding Settings.ShowTodo}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="音樂控制" IsChecked="{Binding Settings.ShowMusic}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="世界時鐘" IsChecked="{Binding Settings.ShowWorld}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="匯率與股票" IsChecked="{Binding Settings.ShowMarket}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="新聞" IsChecked="{Binding Settings.ShowNews}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="網路速度" IsChecked="{Binding Settings.ShowNet}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="硬碟空間" IsChecked="{Binding Settings.ShowDisk}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="空氣品質" IsChecked="{Binding Settings.ShowAir}" />
+                                        <CheckBox Style="{StaticResource Check}" Content="快下雨時提醒" IsChecked="{Binding Settings.RainAlert}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="世界時鐘要顯示的城市" Style="{StaticResource Dim}" Margin="0,8,0,4" />
+                                    <WrapPanel x:Name="WorldCityBox" />
+                                    <TextBlock Text="匯率的幣別（用逗號分開，例如 USD, JPY）" Style="{StaticResource Dim}" Margin="0,8,0,4" />
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding Settings.FxCodes, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Text="台股代號（上市股票與 ETF，用逗號分開，例如 2330, 0050）" Style="{StaticResource Dim}" Margin="0,8,0,4" TextWrapping="Wrap" />
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding Settings.StockCodes, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Text="新聞來源（按下面的按鈕選，或貼上任何 RSS 網址）" Style="{StaticResource Dim}" Margin="0,8,0,4" TextWrapping="Wrap" />
+                                    <WrapPanel x:Name="NewsBox" />
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding Settings.NewsFeed, UpdateSourceTrigger=LostFocus}" Margin="0,4,0,0" />
+                                    <TextBlock Text="番茄鐘：專心與休息各幾分鐘" Style="{StaticResource Dim}" Margin="0,8,0,4" />
+                                    <WrapPanel>
+                                        <TextBox Style="{StaticResource Field}" Width="60" Text="{Binding Settings.FocusMinutes, UpdateSourceTrigger=LostFocus}" Margin="0,0,6,0" />
+                                        <TextBox Style="{StaticResource Field}" Width="60" Text="{Binding Settings.BreakMinutes, UpdateSourceTrigger=LostFocus}" />
                                     </WrapPanel>
 
                                     <TextBlock Text="三花貓「飯糰」" Style="{StaticResource Dim}" FontWeight="Bold" Margin="0,12,0,0" />
@@ -283,6 +312,8 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0" />
                                     </Grid>
                                     <TextBlock Text="{Binding WeatherRange}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding AirText}" Style="{StaticResource Dim}" Margin="0,3,0,0"
+                                               Visibility="{Binding HasAir, Converter={StaticResource BoolVis}}" />
                                     <ItemsControl ItemsSource="{Binding Forecast}" Margin="-3,8,-3,0">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -358,6 +389,34 @@
                                                        Foreground="{Binding MemTempBrush, Converter={StaticResource HexBrush}}" />
                                         </Border>
                                     </Grid>
+                                    <!-- 網路速度 -->
+                                    <Grid Margin="0,12,0,0" Visibility="{Binding Settings.ShowNet, Converter={StaticResource BoolVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="網路" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Style="{StaticResource Num}" FontSize="13" VerticalAlignment="Center"><Run Text="↓ " Foreground="{StaticResource Accent}" /><Run Text="{Binding NetDownText, Mode=OneWay}" /></TextBlock>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Num}" FontSize="13" VerticalAlignment="Center"><Run Text="↑ " Foreground="{StaticResource TextDim}" /><Run Text="{Binding NetUpText, Mode=OneWay}" /></TextBlock>
+                                    </Grid>
+                                    <!-- 硬碟空間 -->
+                                    <ItemsControl ItemsSource="{Binding Disks}" Visibility="{Binding Settings.ShowDisk, Converter={StaticResource BoolVis}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,12,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Foreground="{StaticResource TextDim}" Value="{Binding Percent, Mode=OneWay}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Text}" Style="{StaticResource Num}" FontSize="12.5" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Button Style="{StaticResource GhostButton}" Content="啟用 CPU 溫度…" Margin="0,12,0,0"
                                             HorizontalAlignment="Left" Click="OpenSettings_Click"
                                             Visibility="{Binding CpuTempMissing, Converter={StaticResource BoolVis}}" />
@@ -419,6 +478,154 @@
                             </StackPanel>
 
                             <!-- 行程 -->
+                            <!-- 待辦清單與番茄鐘 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowTodo, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource CardTitle}"><Run Text="待辦" /><Run Text="　" /><Run Text="{Binding TodoSummary, Mode=OneWay}" FontWeight="Normal" /></TextBlock>
+                                        <Button Style="{StaticResource MiniIcon}" Content="&#xE74D;" ToolTip="清除已完成的項目"
+                                                HorizontalAlignment="Right" FontSize="12" Click="TodoClearDone_Click"
+                                                Visibility="{Binding HasTodos, Converter={StaticResource BoolVis}}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Settings.Todos}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Done}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <TextBlock x:Name="t" Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="2" Style="{StaticResource MiniIcon}" Content="&#xE711;" ToolTip="刪除" FontSize="10" Click="TodoDelete_Click" />
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Done}" Value="True">
+                                                        <Setter TargetName="t" Property="TextDecorations" Value="Strikethrough" />
+                                                        <Setter TargetName="t" Property="Opacity" Value="0.55" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TodoBox" Style="{StaticResource Field}" KeyDown="TodoBox_KeyDown" ToolTip="寫下要做的事，按 Enter 加入" />
+                                        <Button Grid.Column="1" Style="{StaticResource PillButton}" Content="加入" Margin="6,0,0,0" Click="TodoAdd_Click" />
+                                    </Grid>
+                                    <!-- 番茄鐘 -->
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <TextBlock VerticalAlignment="Center" Margin="0,0,10,0"><Run Text="{Binding PomodoroLabel, Mode=OneWay}" FontWeight="Bold" /><Run Text=" " /><Run Text="{Binding PomodoroText, Mode=OneWay}" FontFamily="{StaticResource NumFont}" FontSize="16" FontWeight="Bold" /></TextBlock>
+                                        <Button Style="{StaticResource GhostButton}" Content="開始專心" Padding="10,3" Margin="0,0,6,0" Click="PomodoroFocus_Click" />
+                                        <Button Style="{StaticResource GhostButton}" Content="休息" Padding="10,3" Margin="0,0,6,0" Click="PomodoroBreak_Click" />
+                                        <Button Style="{StaticResource GhostButton}" Content="停止" Padding="10,3" Click="PomodoroStop_Click"
+                                                Visibility="{Binding PomodoroRunning, Converter={StaticResource BoolVis}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 音樂控制 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowMusic, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="音樂" />
+                                    <TextBlock Text="現在沒有播放中的音樂或影片。" Style="{StaticResource Dim}" Margin="0,4,0,0"
+                                               Visibility="{Binding NoMedia, Converter={StaticResource BoolVis}}" />
+                                    <StackPanel Visibility="{Binding HasMedia, Converter={StaticResource BoolVis}}" Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding MediaTitle}" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip="{Binding MediaTitle}" />
+                                        <TextBlock Text="{Binding MediaArtist}" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding HasArtist, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasMedia}">
+                                            <Button Style="{StaticResource MiniIcon}" Content="&#xE892;" ToolTip="上一首" FontSize="14" Width="30" Height="30" Tag="prev" Click="Media_Click" />
+                                            <Button Style="{StaticResource MiniIcon}" Content="{Binding PlayGlyph}" ToolTip="播放或暫停" FontSize="16" Width="30" Height="30" Tag="toggle" Click="Media_Click" />
+                                            <Button Style="{StaticResource MiniIcon}" Content="&#xE893;" ToolTip="下一首" FontSize="14" Width="30" Height="30" Tag="next" Click="Media_Click" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="10,0,6,0" Foreground="{StaticResource TextDim}" ToolTip="系統音量" />
+                                        <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" ToolTip="系統音量" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 世界時鐘 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowWorld, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="世界時鐘" />
+                                    <ItemsControl ItemsSource="{Binding Clocks}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,6,18,0">
+                                                    <TextBlock Style="{StaticResource Dim}"><Run Text="{Binding City, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Day, Mode=OneWay}" /></TextBlock>
+                                                    <TextBlock Text="{Binding Time}" Style="{StaticResource Num}" FontSize="18" FontWeight="Bold" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 匯率與股票 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowMarket, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="匯率與股票" />
+                                    <ItemsControl ItemsSource="{Binding Market}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource Num}" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="ch" Grid.Column="2" Text="{Binding Change}" Style="{StaticResource Num}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDim}" />
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Direction}" Value="1"><Setter TargetName="ch" Property="Foreground" Value="#D2453A" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding Direction}" Value="-1"><Setter TargetName="ch" Property="Foreground" Value="#2E8B57" /></DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding MarketNote}" Style="{StaticResource Dim}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 新聞 -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Settings.ShowNews, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="新聞" />
+                                    <ItemsControl ItemsSource="{Binding News}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" Cursor="Hand"
+                                                           ToolTip="用瀏覽器開啟這則新聞" MouseLeftButtonUp="News_Click" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding NewsNote}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Visibility="{Binding HasNewsNote, Converter={StaticResource BoolVis}}" />
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource Card}"
                                     Visibility="{Binding Settings.ShowCalendar, Converter={StaticResource BoolVis}}">
                                 <StackPanel>
