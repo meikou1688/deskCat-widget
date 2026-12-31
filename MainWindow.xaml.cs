@@ -98,6 +98,7 @@ public partial class MainWindow : Window
             ScaleSlider.IsEnabled = !locked;
         }
         ApplyLock();
+        BuildInfoSettings();
         _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.LockLayout)) ApplyLock(); };
         _vm.Settings.PropertyChanged += (_, e) =>
         {
@@ -572,6 +573,30 @@ public partial class MainWindow : Window
             }
         }
         catch (Exception ex) { App.Log(ex); }
+    }
+
+    // ───────── 資訊區塊 ─────────
+    private void News_Click(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is NewsItem n && InfoService.IsWebUrl(n.Url))
+            try { Process.Start(new ProcessStartInfo(n.Url) { UseShellExecute = true }); } catch { }
+    }
+
+    /// <summary>設定裡的城市勾選與新聞來源按鈕。</summary>
+    private void BuildInfoSettings()
+    {
+        foreach (var c in InfoService.Cities)
+        {
+            var box = new CheckBox { Content = c.Name, Style = (Style)FindResource("Check"), IsChecked = _vm.Settings.WorldCities.Contains(c.Name) };
+            box.Click += (_, _) => _vm.ToggleWorldCity(c.Name, box.IsChecked == true);
+            WorldCityBox.Children.Add(box);
+        }
+        foreach (var p in InfoService.NewsPresets)
+        {
+            var b = new Button { Content = p.Name, Style = (Style)FindResource("GhostButton"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 6) };
+            b.Click += (_, _) => _vm.Settings.NewsFeed = p.Url;
+            NewsBox.Children.Add(b);
+        }
     }
 
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();

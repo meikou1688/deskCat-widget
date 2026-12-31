@@ -33,6 +33,7 @@ public partial class MainViewModel
         TickPomodoro(now);
         TickMedia(now);
         TickUpdate(now);
+        TickInfo(now);
         try
         {
             if (Settings.ShowSystem && Settings.ShowNet)
@@ -311,5 +312,92 @@ public partial class MainViewModel
             return "";
         }
         finally { UpdateBusy = false; }
+    }
+
+    // ───────── 資訊：世界時鐘、匯率與股票、新聞 ─────────
+
+    private DateTime _infoAt = DateTime.MinValue;
+    private int _clockMinute = -1;
+    private bool _infoBusy, _infoHooked;
+    private string _marketNote = "", _newsNote = "";
+    public ObservableCollection<ClockItem> Clocks { get; } = new();
+    public ObservableCollection<MarketItem> Market { get; } = new();
+    public ObservableCollection<NewsItem> News { get; } = new();
+    public string MarketNote { get => _marketNote; private set => Set(ref _marketNote, value); }
+    public string NewsNote { get => _newsNote; private set { if (Set(ref _newsNote, value)) Raise(nameof(HasNewsNote)); } }
+    public bool HasNewsNote => _newsNote.Length > 0;
+
+    public void RefreshClocks()
+    {
+        Clocks.Clear();
+        foreach (var c in InfoService.Clocks(Settings.WorldCities, DateTime.Now)) Clocks.Add(c);
+    }
+
+    public void ToggleWorldCity(string name, bool on)
+    {
+        if (on && !Settings.WorldCities.Contains(name)) Settings.WorldCities.Add(name);
+        if (!on) Settings.WorldCities.Remove(name);
+        RefreshClocks();
+        ScheduleSave();
+    }
+
+    private void TickInfo(DateTime now)
+    {
+        if (!_infoHooked)
+        {
+            _infoHooked = true;
+            // 改了幣別、股票代號或新聞來源，就馬上重新抓
+            Settings.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(AppSettings.FxCodes) or nameof(AppSettings.StockCodes) or nameof(AppSettings.NewsFeed)
+                    or nameof(AppSettings.ShowMarket) or nameof(AppSettings.ShowNews))
+                    _infoAt = DateTime.MinValue;
+            };
+        }
+        if (Settings.ShowWorld && now.Minute != _clockMinute) { _clockMinute = now.Minute; RefreshClocks(); }
+        if ((now - _infoAt).TotalMinutes >= 30 && !_infoBusy) _ = RefreshInfoAsync();
+    }
+
+    public async Task RefreshInfoAsync()
+    {
+        _infoBusy = true;
+        _infoAt = DateTime.Now;
+        try
+        {
+            if (Settings.ShowMarket)
+            {
+                var items = new List<MarketItem>();
+                var notes = new List<string>();
+                try
+                {
+                    var (fx, date) = await InfoService.RatesAsync(InfoService.Codes(Settings.FxCodes, 8));
+                    items.AddRange(fx);
+                    if (fx.Count > 0) notes.Add($"匯率為 1 外幣兌新台幣的參考匯率（{date}，Frankfurter）");
+                }
+                catch { notes.Add("匯率暫時抓不到"); }
+                try
+                {
+                    var (st, date) = await InfoService.StocksAsync(InfoService.Codes(Settings.StockCodes, 8));
+                    items.AddRange(st);
+                    if (st.Count > 0) notes.Add($"台股為 {date} 收盤價，不是即時報價（臺灣證券交易所）");
+                }
+                catch { notes.Add("台股資料暫時抓不到"); }
+                Market.Clear();
+                foreach (var i in items) Market.Add(i);
+                MarketNote = string.Join("；", notes);
+            }
+            if (Settings.ShowNews)
+            {
+                try
+                {
+                    var news = await InfoService.NewsAsync(Settings.NewsFeed, 5);
+                    News.Clear();
+                    foreach (var n in news) News.Add(n);
+                    NewsNote = news.Count == 0 ? "這個來源沒有讀到新聞，請到設定換一個來源。" : "";
+                }
+                catch { News.Clear(); NewsNote = "新聞暫時抓不到，請確認網路或到設定換一個來源。"; }
+            }
+        }
+        finally { _infoBusy = false; }
     }
 }

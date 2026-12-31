@@ -120,6 +120,17 @@ public class AppSettings : Observable
     public bool RainAlert { get => _rainAlert; set => Set(ref _rainAlert, value); }
     public int FocusMinutes { get => _focusMinutes; set => Set(ref _focusMinutes, Math.Clamp(value, 1, 180)); }
     public int BreakMinutes { get => _breakMinutes; set => Set(ref _breakMinutes, Math.Clamp(value, 1, 60)); }
+    // 「資訊」區塊
+    private bool _showWorld = true, _showMarket = true, _showNews = true;
+    private string _fxCodes = "USD, JPY, EUR, CNY", _stockCodes = "2330, 0050", _newsFeed = "https://feeds.feedburner.com/rsscna/intworld";
+    public bool ShowWorld { get => _showWorld; set => Set(ref _showWorld, value); }
+    public bool ShowMarket { get => _showMarket; set => Set(ref _showMarket, value); }
+    public bool ShowNews { get => _showNews; set => Set(ref _showNews, value); }
+    /// <summary>世界時鐘要顯示的城市（名稱見 InfoService.Cities）。</summary>
+    public List<string> WorldCities { get; set; } = new() { "東京", "紐約", "倫敦" };
+    public string FxCodes { get => _fxCodes; set => Set(ref _fxCodes, value ?? ""); }
+    public string StockCodes { get => _stockCodes; set => Set(ref _stockCodes, value ?? ""); }
+    public string NewsFeed { get => _newsFeed; set => Set(ref _newsFeed, (value ?? "").Trim()); }
     private bool _showMusic = true, _checkUpdates = true;
     public bool ShowMusic { get => _showMusic; set => Set(ref _showMusic, value); }
     /// <summary>每天向 GitHub 發行頁查一次有沒有新版本（只查詢，不會自己安裝）。</summary>
@@ -190,6 +201,7 @@ public static class SettingsStore
                     s.Notes ??= new();
                     s.Reminders ??= new();
                     s.Todos ??= new();
+                    s.WorldCities ??= new();
                     s.Notices ??= new();
                     return s;
                 }
