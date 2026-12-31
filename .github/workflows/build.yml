@@ -207,7 +207,7 @@ jobs:
             if ($case -eq 'settings') { $cfg.Width = 340; $cfg.Height = 560 }
             if ($case -eq 'locate') { $cfg.Height = 700; $cfg.Top = 0 }
             if ($case -like 'notices*') {
-              $cfg = @{ Scale = 1.0; Width = 420; Height = 720; Left = 300; Top = 0; ShowWeather = $false; ShowSystem = $false; ShowNotes = $false; ShowCalendar = $false }
+              $cfg = @{ Scale = 0.7; Width = 320; Height = 720; Left = 300; Top = 0; ShowWeather = $false; ShowSystem = $false; ShowNotes = $false; ShowCalendar = $false }
               $cfg.Notices = @(1..14 | ForEach-Object { @{ Time = ('2026-12-31T{0:00}:30:00' -f (23 - $_)); Title = '提醒'; Message = "第 $(15 - $_) 則通知：該喝水了喵" } })
             }
             $cfg | ConvertTo-Json -Depth 5 | Set-Content $settings -Encoding utf8
