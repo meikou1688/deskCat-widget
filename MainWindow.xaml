@@ -40,7 +40,10 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="{Binding TimeText}" Style="{StaticResource Num}" FontSize="28" VerticalAlignment="Center" />
+                        <!-- 時間是面板的主角；空間不夠時等比例縮小，不會被按鈕遮住 -->
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding TimeText}" Style="{StaticResource Num}" FontSize="46" FontWeight="Bold" />
+                        </Viewbox>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <ToggleButton Style="{StaticResource IconToggle}" Content="&#xE718;" ToolTip="固定位置"
                                           IsChecked="{Binding Settings.LockPosition}" Margin="0,0,6,0" />
@@ -52,11 +55,12 @@
                                     Click="Hide_Click" />
                         </StackPanel>
                         <!-- 第二行：日期、農曆，以及說明今日宜忌的問號 -->
-                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="1,4,0,0">
-                            <TextBlock Foreground="{StaticResource TextDim}" FontSize="13" VerticalAlignment="Center">
+                        <Viewbox Grid.Row="1" Grid.ColumnSpan="2" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="1,2,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Foreground="{StaticResource Text}" FontSize="16.5" FontWeight="SemiBold" VerticalAlignment="Center">
                                 <Run Text="{Binding DateText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding LunarText, Mode=OneWay}" />
                             </TextBlock>
-                            <ToggleButton x:Name="AlmanacButton" Content="?" ToolTip="今天農曆的宜忌" Margin="6,0,0,0" Width="20" Height="20"
+                            <ToggleButton x:Name="AlmanacButton" Content="?" ToolTip="今天農曆的宜忌" Margin="8,0,0,0" Width="22" Height="22"
                                           FontSize="12" FontWeight="Bold" Padding="0" Cursor="Hand" Focusable="False"
                                           Foreground="{StaticResource TextDim}" Background="Transparent" BorderBrush="{StaticResource FieldBorder}">
                                 <ToggleButton.Template>
@@ -93,6 +97,7 @@
                                         <TextBlock Text="依傳統黃曆的算法推算，各家農民曆的內容可能不同，僅供參考。" TextWrapping="Wrap" Margin="0,8,0,0"
                                                    FontSize="11.5" Foreground="{StaticResource TextDim}" />
                                     </StackPanel>
+                        </Viewbox>
                                 </Border>
                             </Popup>
                         </StackPanel>
