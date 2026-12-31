@@ -140,13 +140,6 @@
                                         <CheckBox Style="{StaticResource Check}" Content="通知音效" IsChecked="{Binding Settings.Sound}" />
                                     </WrapPanel>
 
-                                    <TextBlock Text="放到畫面角落" Style="{StaticResource Dim}" Margin="0,8,0,4" />
-                                    <WrapPanel>
-                                        <Button Style="{StaticResource GhostButton}" Content="左上" Tag="TL" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="右上" Tag="TR" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="左下" Tag="BL" Click="Corner_Click" Margin="0,0,6,0" />
-                                        <Button Style="{StaticResource GhostButton}" Content="右下" Tag="BR" Click="Corner_Click" />
-                                    </WrapPanel>
 
                                     <TextBlock Text="顯示與隱藏的快捷鍵（點一下輸入框，再按下新的組合鍵）" Style="{StaticResource Dim}" Margin="0,12,0,4" />
                                     <TextBox Style="{StaticResource Field}" Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True"

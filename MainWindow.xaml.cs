@@ -107,6 +107,9 @@ public partial class MainWindow : Window
         };
         _pet = new Pet.PetHost(this, vm);
         Loaded += (_, _) => _pet.Refresh();
+        Loaded += (_, _) => EnsureOnScreen();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) =>
+            Dispatcher.BeginInvoke(new Action(EnsureOnScreen), System.Windows.Threading.DispatcherPriority.Background);
         LayoutUpdated += (_, _) => _petObstaclesDirty = true;
         LocationChanged += (_, _) => RememberBounds();
         SizeChanged += (_, _) => RememberBounds();
@@ -315,13 +318,20 @@ public partial class MainWindow : Window
         _vm.ScheduleSave();
     }
 
-    private void Corner_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// 面板跑到看不到的地方（例如拔掉第二個螢幕、改了螢幕排列）時，搬回主螢幕右上角。
+    /// 啟動、重新叫出面板、螢幕設定改變時都會檢查。
+    /// </summary>
+    private void EnsureOnScreen()
     {
+        if (!IsLoaded || WindowState != WindowState.Normal || _dragMode >= 0) return;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (NativeMethods.HeaderOnAnyMonitor(hwnd)) return;
         var area = SystemParameters.WorkArea;
-        const double gap = 16;
-        string tag = (sender as FrameworkElement)?.Tag as string ?? "TR";
-        Left = tag[1] == 'L' ? area.Left + gap : area.Right - ActualWidth - gap;
-        Top = tag[0] == 'T' ? area.Top + gap : area.Bottom - ActualHeight - gap;
+        Width = Math.Min(Width, Math.Max(MinWidth, area.Width - 48));
+        Height = Math.Min(Height, Math.Max(MinHeight, area.Height - 48));
+        Left = area.Right - Width - 24;
+        Top = area.Top + 24;
     }
 
     // 移動和調整大小都自己處理，不交給 Windows 的視窗拖曳。
@@ -428,6 +438,7 @@ public partial class MainWindow : Window
         Show();
         (Application.Current as App)?.HideToast();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        EnsureOnScreen();
         Activate();
     }
 
