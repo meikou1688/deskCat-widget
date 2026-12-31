@@ -244,6 +244,17 @@ public sealed class SensorService : IDisposable
         return null;
     }
 
+    /// <summary>
+    /// 不是「目前溫度」的溫度類項目：記憶體模組會把高溫上限、臨界上限、下限、解析度也列成溫度感測器，
+    /// CPU 則有「距離 TjMax」。這些都不能拿來當溫度顯示或警示。
+    /// </summary>
+    private static bool NotActualTemp(string name)
+    {
+        foreach (var word in new[] { "Limit", "Critical", "Resolution", "Threshold", "Distance", "High", "Low", "Max Temp", "TjMax", "Warning" })
+            if (name.Contains(word, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     private static float? MaxOf(IHardware hw, SensorType type)
     {
         float? max = null;
@@ -251,6 +262,7 @@ public sealed class SensorService : IDisposable
         {
             if (s.SensorType != type || !s.Value.HasValue) continue;
             if (type == SensorType.Temperature && !ValidTemp(s.Value)) continue;
+            if (type == SensorType.Temperature && NotActualTemp(s.Name)) continue;
             if (!max.HasValue || s.Value > max) max = s.Value;
         }
         return max;
@@ -271,7 +283,7 @@ public sealed class SensorService : IDisposable
         foreach (var s in AllSensors(hw))
         {
             if (s.SensorType != SensorType.Temperature || !ValidTemp(s.Value)) continue;
-            if (s.Name.Contains("Distance", StringComparison.OrdinalIgnoreCase)) continue;
+            if (NotActualTemp(s.Name)) continue;
             if (!max.HasValue || s.Value > max) max = s.Value;
         }
         return max;

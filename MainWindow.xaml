@@ -501,7 +501,7 @@
                                         <Button Style="{StaticResource MiniIcon}" Content="&#xE74D;" ToolTip="清除通知"
                                                 HorizontalAlignment="Right" FontSize="12" Click="ClearNotices_Click" />
                                     </Grid>
-                                    <ItemsControl ItemsSource="{Binding Settings.Notices}">
+                                    <ItemsControl ItemsSource="{Binding ShownNotices}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Margin="0,6,0,0">
@@ -513,6 +513,9 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <Button Style="{StaticResource GhostButton}" Content="{Binding MoreNoticesText}" Padding="10,3" Margin="0,8,0,0"
+                                            HorizontalAlignment="Left" Click="MoreNotices_Click"
+                                            Visibility="{Binding HasMoreNotices, Converter={StaticResource BoolVis}}" />
                                 </StackPanel>
                             </Border>
 

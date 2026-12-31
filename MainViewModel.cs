@@ -36,7 +36,7 @@ public class MainViewModel : Observable
         Settings.PropertyChanged += (_, _) => ScheduleSave();
         Track(Settings.Notes);
         Track(Settings.Reminders);
-        Settings.Notices.CollectionChanged += (_, _) => { ScheduleSave(); Raise(nameof(HasNotices)); };
+        Settings.Notices.CollectionChanged += (_, _) => { ScheduleSave(); Raise(nameof(HasNotices)); RaiseNotices(); };
         Settings.Reminders.CollectionChanged += (_, _) => Raise(nameof(HasReminders));
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
@@ -193,7 +193,7 @@ public class MainViewModel : Observable
     private void Show(DateTime now, string title, string message, bool hot, bool announce)
     {
         Settings.Notices.Insert(0, new NoticeItem { Time = now, Title = title, Message = message });
-        while (Settings.Notices.Count > 20) Settings.Notices.RemoveAt(Settings.Notices.Count - 1);
+        while (Settings.Notices.Count > MaxNotices) Settings.Notices.RemoveAt(Settings.Notices.Count - 1);
 
         if (!announce) return;
         // 由三花貓的對話泡泡告知
@@ -239,6 +239,23 @@ public class MainViewModel : Observable
     }
 
     public bool HasNotices => Settings.Notices.Count > 0;
+
+    // 最近的通知：平常只顯示最新的 10 筆，更舊的收起來，按「＋」展開、再按一次收合
+    private const int MaxNotices = 50, ShownNoticeCount = 10;
+    private bool _noticesExpanded;
+    public bool NoticesExpanded
+    {
+        get => _noticesExpanded;
+        set { if (Set(ref _noticesExpanded, value)) RaiseNotices(); }
+    }
+    public IEnumerable<NoticeItem> ShownNotices => _noticesExpanded ? Settings.Notices.ToList() : Settings.Notices.Take(ShownNoticeCount).ToList();
+    public bool HasMoreNotices => Settings.Notices.Count > ShownNoticeCount;
+    public string MoreNoticesText => _noticesExpanded ? "－ 收合" : $"＋ 看更早的 {Settings.Notices.Count - ShownNoticeCount} 筆";
+    private void RaiseNotices()
+    {
+        if (Settings.Notices.Count <= ShownNoticeCount) _noticesExpanded = false;
+        Raise(nameof(ShownNotices)); Raise(nameof(HasMoreNotices)); Raise(nameof(MoreNoticesText)); Raise(nameof(NoticesExpanded));
+    }
     public bool HasReminders => Settings.Reminders.Count > 0;
 
     private string _reminderStatus = "";
@@ -368,7 +385,7 @@ public class MainViewModel : Observable
             if (hot.Count > 0)
             {
                 _lastTempAlert = DateTime.Now;
-                PushNotice("溫度過高", string.Join("、", hot) + $"，超過 {limit}°C。", hot: true);
+                PushNotice("溫度過高", string.Join("、", hot) + $"，達到警示溫度 {limit}°C。", hot: true);
             }
         }
     }

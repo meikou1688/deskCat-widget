@@ -67,6 +67,7 @@ public partial class MainWindow : Window
             if (test.Length == 0) return;
             await Task.Delay(2500);
             if (test.Contains("settings")) _vm.SettingsOpen = true;
+            if (test.Contains("expand")) _vm.NoticesExpanded = true;
             if (test.Contains("locate"))
             {
                 _vm.SettingsOpen = true;
@@ -529,6 +530,7 @@ public partial class MainWindow : Window
         catch (Exception ex) { App.Log(ex); }
     }
 
+    private void MoreNotices_Click(object sender, RoutedEventArgs e) => _vm.NoticesExpanded = !_vm.NoticesExpanded;
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 
     /// <summary>拖曳邊緣或把手調整大小。Tag 是 Windows 的方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下。</summary>
