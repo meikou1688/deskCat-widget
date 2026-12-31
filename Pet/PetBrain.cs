@@ -100,6 +100,20 @@ public sealed class PetBrain
             Begin(PetAction.Idle, 1.2);
         }
 
+        // 版面正在變動（拉大縮小、拖動、捲動）：記下來，變動期間貓先安靜待著，等版面穩定再繼續活動。
+        // 否則腳下的卡片忽有忽無、目的地一直移位，貓會不停重新起跳，或朝著已經不在卡片上的目標一直走
+        string sig = Signature(stage);
+        if (!reset && _stageSig.Length > 0 && sig != _stageSig) _unsettled = SettleSeconds;
+        _stageSig = sig;
+        if (_unsettled > 0 && !reset)
+        {
+            _hop = false;
+            _plat = Find(_plat.Id) ?? stage.Platforms.MinBy(p => Math.Abs(p.Y - Y));
+            if (_action != PetAction.Idle) { _climb = 0; _climbDx = 0; _climbPhase = 0; _fade = 1; Begin(PetAction.Idle, 0.6); }
+            Place();
+            return;
+        }
+
         if (Find(_plat.Id) is { } same) _plat = same;
         else if (!_hop)
         {
@@ -114,6 +128,17 @@ public sealed class PetBrain
             _hopToX = Math.Clamp(_hopToX, near.X0, Math.Max(near.X0, near.X1));
         }
         Place();
+    }
+
+    private string _stageSig = "";
+    private double _unsettled;
+    private const double SettleSeconds = 0.7;
+
+    private static string Signature(PetStage stage)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var p in stage.Platforms) sb.Append(p.Id).Append(':').Append(Math.Round(p.Y)).Append(',').Append(Math.Round(p.X0)).Append(',').Append(Math.Round(p.X1)).Append(';');
+        return sb.ToString();
     }
 
     private PetPlatform? Find(int id)
@@ -133,6 +158,14 @@ public sealed class PetBrain
     public void Update(double dt, DateTime now)
     {
         dt = Math.Clamp(dt, 0, 0.1);
+        if (_unsettled > 0)
+        {
+            // 版面還在變：原地待著，等穩定下來
+            _unsettled -= dt;
+            _t = Math.Min(_t + dt, 0.3);
+            Place();
+            return;
+        }
         _t += dt;
 
         switch (_action)
@@ -140,6 +173,9 @@ public sealed class PetBrain
             case PetAction.Walk:
             {
                 double step = WalkSpeed * dt;
+                // 目的地一定要在腳下這張卡片的範圍內；走太久也直接當作到了，任何情況都不能一直原地踏步
+                _targetX = Math.Clamp(_targetX, _plat.X0, Math.Max(_plat.X0, _plat.X1));
+                if (_t > 20) X = _targetX;
                 double left = _targetX - X;
                 if (Math.Abs(left) <= step)
                 {

@@ -180,6 +180,26 @@ jobs:
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Start-Sleep -Seconds 1
           }
+          # 壓力測試：貓活動中快速來回拉寬、縮窄（跨過兩欄的門檻），停手後逐格擷取，檢查貓有沒有恢復正常活動
+          @{ Scale = 1.0; Width = 420; Height = 600; Left = 200; Top = 40 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+          $env:DESKWIDGET_PET_TEST = 'Walk,Jump,Climb,Walk,Groom,Eat,Walk,Scratch'
+          $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+          Start-Sleep -Seconds 7
+          $x = 605
+          foreach ($i in 1..7) { [W]::Drag($x, 420, 960, 420); [W]::Drag(960, 420, 560, 420); $x = 560 }
+          New-Item -ItemType Directory -Force out/smoke/frames-stress | Out-Null
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          foreach ($i in 0..149) {
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save(("$PWD/out/smoke/frames-stress/f{0:000}.png" -f $i))
+            $g.Dispose(); $bmp.Dispose()
+            Start-Sleep -Milliseconds 150
+          }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Start-Sleep -Seconds 1
+          $env:DESKWIDGET_PET_TEST = ''
           # 每一組背景色調各擷取一張
           foreach ($theme in 'cream', 'cloud', 'mint', 'sakura', 'sky', 'sunset') {
             @{ Scale = 1.0; Theme = $theme; Width = 368; Height = 620; Left = 330; Top = 110 } | ConvertTo-Json | Set-Content $settings -Encoding utf8

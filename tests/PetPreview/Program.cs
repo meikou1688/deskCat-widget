@@ -123,6 +123,44 @@ foreach (var (a, name, dur) in actions)
             File.WriteAllText(Path.Combine(outDir, $"scene_{frame++:0000}.svg"), c.ToString());
         }
     }
+    // 壓力測試：快速拉大又縮小（卡片的寬度、位置一直變，有些卡片忽有忽無），
+    // 停手之後貓不能卡在同一個走路、跳躍或攀爬動作裡出不來，也不能站在卡片範圍外
+    {
+        var rnd = new Random(11);
+        for (int trial = 0; trial < 300; trial++)
+        {
+            var b = new PetBrain(100 + trial);
+            PetStage Make(double w, double dy, int skip)
+            {
+                var st = new PetStage();
+                for (int i = 0; i < cardY.Length; i++) if (i != skip) st.Platforms.Add(new PetPlatform(i + 1, cardY[i] + dy, 80, 80 + w));
+                return st;
+            }
+            b.SetStage(Make(240, 0, -1), reset: true);
+            double warm = 5 + rnd.NextDouble() * 50;
+            for (double t = 0; t < warm; t += 1 / 30.0) b.Update(1 / 30.0, now);
+            PetStage last = Make(240, 0, -1);
+            for (double t = 0; t < 4; t += 1 / 30.0)
+            {
+                last = Make(60 + rnd.NextDouble() * 500, rnd.NextDouble() * 80 - 40, rnd.Next(6) - 2);
+                b.SetStage(last);
+                b.Update(1 / 30.0, now);
+            }
+            PetAction cur = b.Action; double since = 0;
+            for (double t = 0; t < 90; t += 1 / 30.0)
+            {
+                b.SetStage(last);
+                b.Update(1 / 30.0, now);
+                if (b.Action != cur) { cur = b.Action; since = 0; } else since += 1 / 30.0;
+                if (cur is PetAction.Walk or PetAction.Jump or PetAction.Climb && since > 25)
+                    throw new Exception($"縮放後貓卡在 {cur} 停不下來（第 {trial} 次）");
+                var pl = last.Platforms.FirstOrDefault(q => q.Id == b.PlatformId);
+                if (t > 5 && cur != PetAction.Jump && (b.X < pl.X0 - 1 || b.X > Math.Max(pl.X0, pl.X1) + 1))
+                    throw new Exception($"縮放後貓站在卡片範圍外（第 {trial} 次）：{b.X:0} 不在 {pl.X0:0}..{pl.X1:0}");
+            }
+        }
+        Console.WriteLine("resize stress ok");
+    }
     foreach (var kv in seen.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Key,-8} {kv.Value / 18:0.0}%");
     Console.WriteLine($"meows {meows}");
     if (visited.Count < 4) throw new Exception("貓沒有走遍每一張卡片");
