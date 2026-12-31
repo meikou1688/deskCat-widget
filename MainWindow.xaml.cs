@@ -175,7 +175,9 @@ public partial class MainWindow : Window
             for (int i = 0; i < n; i++)
             {
                 var child = VisualTreeHelper.GetChild(node, i);
-                if (child is not FrameworkElement fe || !fe.IsVisible) continue;
+                // Viewbox 內部多包一層不是 FrameworkElement 的容器，要繼續往裡面找（時間和日期就在裡面）
+                if (child is not FrameworkElement fe) { Collect(child); continue; }
+                if (!fe.IsVisible) continue;
                 bool content = fe switch
                 {
                     TextBlock t => !string.IsNullOrWhiteSpace(t.Text) || t.Inlines.Count > 0,
