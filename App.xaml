@@ -254,8 +254,8 @@
         <Style x:Key="TempPill" TargetType="Border">
             <Setter Property="Background" Value="#FFFFFF" />
             <Setter Property="CornerRadius" Value="11" />
-            <Setter Property="Width" Value="78" />
-            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="MinWidth" Value="78" />
+            <Setter Property="Padding" Value="8,2" />
             <Setter Property="Margin" Value="10,0,0,0" />
         </Style>
     </Application.Resources>

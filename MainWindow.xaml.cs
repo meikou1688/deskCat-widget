@@ -34,6 +34,18 @@ public partial class MainWindow : Window
         RestoreSavedBounds();
         AutoStartBox.IsChecked = IsAutoStartEnabled();
         ApplyOpacity();
+        // 面板拉寬到一定寬度就分成兩欄（便利貼、行程、提醒、通知在左，天氣和系統監控在右）。
+        // 進入和離開用不同的門檻，才不會在邊界附近來回跳動
+        void ApplyColumns()
+        {
+            double w = ActualWidth / Math.Max(0.1, _vm.Settings.Scale);
+            if (!Cards.Split && w >= 640) Cards.Split = true;
+            else if (Cards.Split && w < 600) Cards.Split = false;
+        }
+        SizeChanged += (_, _) => ApplyColumns();
+        Loaded += (_, _) => ApplyColumns();
+        _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.Scale)) ApplyColumns(); };
+
         void ApplyLock()
         {
             bool locked = _vm.Settings.LockLayout;

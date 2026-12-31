@@ -98,3 +98,55 @@ public class HexBrushConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => Binding.DoNothing;
 }
+
+/// <summary>
+/// 卡片的排版：平常由上往下排成一欄；Split 為 true 時分成左右兩欄，
+/// 標了 Right 的卡片（天氣、系統監控）留在右欄，其餘（設定、便利貼、行程、提醒、通知）排到左欄。
+/// </summary>
+public class ColumnsPanel : System.Windows.Controls.Panel
+{
+    public static readonly System.Windows.DependencyProperty SplitProperty = System.Windows.DependencyProperty.Register(
+        nameof(Split), typeof(bool), typeof(ColumnsPanel),
+        new System.Windows.FrameworkPropertyMetadata(false, System.Windows.FrameworkPropertyMetadataOptions.AffectsMeasure));
+    public bool Split { get => (bool)GetValue(SplitProperty); set => SetValue(SplitProperty, value); }
+
+    public static readonly System.Windows.DependencyProperty RightProperty = System.Windows.DependencyProperty.RegisterAttached(
+        "Right", typeof(bool), typeof(ColumnsPanel),
+        new System.Windows.FrameworkPropertyMetadata(false, System.Windows.FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+    public static bool GetRight(System.Windows.UIElement e) => (bool)e.GetValue(RightProperty);
+    public static void SetRight(System.Windows.UIElement e, bool v) => e.SetValue(RightProperty, v);
+
+    /// <summary>兩欄之間的間距。</summary>
+    public double Gap { get; set; } = 14;
+
+    private bool TwoColumns(double width) => Split && !double.IsInfinity(width) && width > Gap * 4;
+
+    protected override System.Windows.Size MeasureOverride(System.Windows.Size available)
+    {
+        bool two = TwoColumns(available.Width);
+        double colW = two ? (available.Width - Gap) / 2 : available.Width;
+        double left = 0, right = 0, widest = 0;
+        foreach (System.Windows.UIElement child in InternalChildren)
+        {
+            child.Measure(new System.Windows.Size(colW, double.PositiveInfinity));
+            widest = System.Math.Max(widest, child.DesiredSize.Width);
+            if (two && GetRight(child)) right += child.DesiredSize.Height; else left += child.DesiredSize.Height;
+        }
+        double w = double.IsInfinity(available.Width) ? widest : available.Width;
+        return new System.Windows.Size(w, System.Math.Max(left, right));
+    }
+
+    protected override System.Windows.Size ArrangeOverride(System.Windows.Size final)
+    {
+        bool two = TwoColumns(final.Width);
+        double colW = two ? (final.Width - Gap) / 2 : final.Width;
+        double left = 0, right = 0;
+        foreach (System.Windows.UIElement child in InternalChildren)
+        {
+            double h = child.DesiredSize.Height;
+            if (two && GetRight(child)) { child.Arrange(new System.Windows.Rect(colW + Gap, right, colW, h)); right += h; }
+            else { child.Arrange(new System.Windows.Rect(0, left, colW, h)); left += h; }
+        }
+        return final;
+    }
+}

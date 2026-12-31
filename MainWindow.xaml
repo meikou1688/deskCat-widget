@@ -54,7 +54,7 @@
 
                     <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                   Focusable="False">
-                        <StackPanel x:Name="Cards">
+                        <local:ColumnsPanel x:Name="Cards">
 
                             <!-- 設定 -->
                             <Border Style="{StaticResource Card}"
@@ -209,7 +209,7 @@
                             </Border>
 
                             <!-- 天氣 -->
-                            <Border Style="{StaticResource Card}"
+                            <Border Style="{StaticResource Card}" local:ColumnsPanel.Right="True"
                                     Visibility="{Binding Settings.ShowWeather, Converter={StaticResource BoolVis}}">
                                 <StackPanel>
                                     <Grid>
@@ -253,15 +253,15 @@
                             </Border>
 
                             <!-- 硬體 -->
-                            <Border Style="{StaticResource Card}"
+                            <Border Style="{StaticResource Card}" local:ColumnsPanel.Right="True"
                                     Visibility="{Binding Settings.ShowSystem, Converter={StaticResource BoolVis}}">
-                                <StackPanel>
+                                <StackPanel Grid.IsSharedSizeScope="True">
                                     <Grid ToolTip="{Binding CpuHint}" Background="Transparent">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="44" />
-                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Pill" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="CPU" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                                         <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding CpuLoad, Mode=OneWay}" />
@@ -277,7 +277,7 @@
                                             <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="44" />
-                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Pill" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="GPU" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                                         <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding GpuLoad, Mode=OneWay}" />
@@ -293,7 +293,7 @@
                                             <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="44" />
-                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Pill" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="RAM" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                                         <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Foreground="{StaticResource Text}"
@@ -463,7 +463,7 @@
                                 </StackPanel>
                             </Border>
 
-                        </StackPanel>
+                        </local:ColumnsPanel>
                     </ScrollViewer>
                 </Grid>
 
