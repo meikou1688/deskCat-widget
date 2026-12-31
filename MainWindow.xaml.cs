@@ -34,6 +34,14 @@ public partial class MainWindow : Window
         RestoreSavedBounds();
         AutoStartBox.IsChecked = IsAutoStartEnabled();
         ApplyOpacity();
+        void ApplyLock()
+        {
+            bool locked = _vm.Settings.LockLayout;
+            Grips.Visibility = locked ? Visibility.Collapsed : Visibility.Visible;
+            ScaleSlider.IsEnabled = !locked;
+        }
+        ApplyLock();
+        _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.LockLayout)) ApplyLock(); };
         _vm.Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AppSettings.Opacity)) ApplyOpacity();
@@ -233,7 +241,7 @@ public partial class MainWindow : Window
 
     private void Root_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0 || _vm.Settings.LockLayout) return;
         _vm.Settings.Scale = Math.Round(_vm.Settings.Scale + (e.Delta > 0 ? 0.05 : -0.05), 2);
         e.Handled = true;
     }
@@ -369,6 +377,7 @@ public partial class MainWindow : Window
     /// <summary>拖曳邊緣或把手調整大小。Tag 是 Windows 的方向代碼：1 左、2 右、3 上、6 下、7 左下、8 右下。</summary>
     private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_vm.Settings.LockLayout) return;
         if (!int.TryParse((sender as FrameworkElement)?.Tag as string, out int direction)) return;
         e.Handled = true;
         NativeMethods.SendMessage(_hwnd, NativeMethods.WM_SYSCOMMAND,

@@ -80,6 +80,9 @@ public class AppSettings : Observable
     public double Scale { get => _scale; set => Set(ref _scale, Math.Clamp(value, 0.6, 2.0)); }
     public bool Topmost { get => _topmost; set => Set(ref _topmost, value); }
     public bool LockPosition { get => _lockPosition; set => Set(ref _lockPosition, value); }
+    private bool _lockLayout;
+    /// <summary>鎖定版面：不能調整大小（拖曳邊緣、Ctrl＋滾輪、設定裡的滑桿）。</summary>
+    public bool LockLayout { get => _lockLayout; set => Set(ref _lockLayout, value); }
 
     public double? Left { get; set; }
     public double? Top { get; set; }

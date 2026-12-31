@@ -43,6 +43,8 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <ToggleButton Style="{StaticResource IconToggle}" Content="&#xE718;" ToolTip="固定位置"
                                           IsChecked="{Binding Settings.LockPosition}" Margin="0,0,6,0" />
+                            <ToggleButton Style="{StaticResource IconToggle}" Content="&#xE72E;" ToolTip="鎖定版面（不能調整大小）"
+                                          IsChecked="{Binding Settings.LockLayout}" Margin="0,0,6,0" />
                             <Button Style="{StaticResource IconButton}" Content="&#xE713;" ToolTip="設定（透明度、大小、日曆等）"
                                     Click="Settings_Click" Margin="0,0,6,0" />
                             <Button Style="{StaticResource IconButton}" Content="&#xED1A;" ToolTip="{Binding HotkeyText}"
@@ -67,7 +69,8 @@
                                     <TextBlock Text="背景透明度（文字不會變淡）" Style="{StaticResource Dim}" />
                                     <Slider Minimum="0.3" Maximum="1" Value="{Binding Settings.Opacity}" Margin="0,2,0,8" />
                                     <TextBlock Text="內容縮放（也可以按住 Ctrl 滾動滑鼠滾輪）" Style="{StaticResource Dim}" />
-                                    <Slider Minimum="0.6" Maximum="2" Value="{Binding Settings.Scale}" Margin="0,2,0,8" />
+                                    <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="2" Value="{Binding Settings.Scale}" Margin="0,2,0,2" />
+                                    <CheckBox Content="鎖定版面（不能調整大小）" IsChecked="{Binding Settings.LockLayout}" Margin="0,2,0,8" />
 
                                     <WrapPanel>
                                         <CheckBox Style="{StaticResource Check}" Content="保持在最上層" IsChecked="{Binding Settings.Topmost}" />
@@ -464,6 +467,7 @@
                     </ScrollViewer>
                 </Grid>
 
+                <Grid x:Name="Grips">
                 <!-- 調整大小：左右邊緣、上緣、底部把手和兩個下方角落都可以拖曳 -->
                 <Rectangle Tag="1" Width="12" HorizontalAlignment="Left" Margin="-6,28,0,28" Fill="#01FFFFFF" Cursor="SizeWE"
                            MouseLeftButtonDown="Grip_MouseLeftButtonDown" />
@@ -479,6 +483,7 @@
                            Fill="#01FFFFFF" Cursor="SizeNESW" MouseLeftButtonDown="Grip_MouseLeftButtonDown" />
                 <Rectangle Tag="8" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-6,-6"
                            Fill="#01FFFFFF" Cursor="SizeNWSE" MouseLeftButtonDown="Grip_MouseLeftButtonDown" />
+                </Grid>
             </Grid>
         </Border>
 

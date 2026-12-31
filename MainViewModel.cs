@@ -103,6 +103,7 @@ public class MainViewModel : Observable
     private void Tick()
     {
         var now = DateTime.Now;
+        FlushHeld();
         TimeText = now.ToString("HH:mm");
         DateText = $"{now:M月d日} {WeatherService.WeekdayName(now.DayOfWeek)}";
 
@@ -142,17 +143,44 @@ public class MainViewModel : Observable
         }
     }
 
+    /// <summary>全螢幕期間先收著的通知，離開全螢幕後補上。</summary>
+    private readonly List<(DateTime Time, string Title, string Message, bool Hot)> _held = new();
+    /// <summary>判斷現在是不是有程式全螢幕（測試時可以換掉）。</summary>
+    public Func<bool> IsFullScreen { get; set; } = NativeMethods.FullScreenBusy;
+
+    /// <summary>離開全螢幕後，把收著的通知補上：每一則都記進通知清單，泡泡顯示最新的一則。</summary>
+    private void FlushHeld()
+    {
+        if (_held.Count == 0 || IsFullScreen()) return;
+        var held = _held.ToArray();
+        _held.Clear();
+        foreach (var h in held) Show(h.Time, h.Title, h.Message, h.Hot, h.Equals(held[^1]));
+    }
+
     public void PushNotice(string title, string message, bool hot = false)
     {
         var now = DateTime.Now;
+        // 有程式全螢幕時不打擾：不跳泡泡、不出聲，等離開全螢幕再補
+        if (IsFullScreen())
+        {
+            _held.Add((now, title, message, hot));
+            if (_held.Count > 20) _held.RemoveAt(0);
+            return;
+        }
+        Show(now, title, message, hot, true);
+    }
+
+    private void Show(DateTime now, string title, string message, bool hot, bool announce)
+    {
         Settings.Notices.Insert(0, new NoticeItem { Time = now, Title = title, Message = message });
         while (Settings.Notices.Count > 20) Settings.Notices.RemoveAt(Settings.Notices.Count - 1);
 
+        if (!announce) return;
         // 由三花貓的對話泡泡告知
         BubbleText = message;
         BubbleSub = $"{now:HH:mm} · {title}";
         _bubbleHot = hot;
-        _bubbleUntil = now.AddSeconds(90);
+        _bubbleUntil = DateTime.Now.AddSeconds(90);
         BubbleVisible = true;
         UpdateMood();
         Notify?.Invoke(title, message);

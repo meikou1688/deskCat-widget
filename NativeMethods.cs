@@ -17,6 +17,19 @@ internal static class NativeMethods
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
 
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
+
+    /// <summary>
+    /// 有其他程式佔滿整個螢幕（全螢幕遊戲、影片、簡報模式）時回傳 true，這時不該跳通知打擾。
+    /// 用的是 Windows 自己判斷「現在適不適合跳通知」的結果：2 全螢幕程式、3 Direct3D 全螢幕、4 簡報模式。
+    /// </summary>
+    public static bool FullScreenBusy()
+    {
+        try { return SHQueryUserNotificationState(out int st) == 0 && (st is 2 or 3 or 4); }
+        catch { return false; }
+    }
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out POINT pt);
