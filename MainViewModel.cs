@@ -61,7 +61,7 @@ public class MainViewModel : Observable
         _weatherTimer.Start();
         _calendarTimer.Start();
         _sensors.Start();
-        _ = RefreshWeatherAsync();
+        if (Settings.UseMyLocation) _ = UseMyLocationAsync(quiet: true); else _ = RefreshWeatherAsync();
         _ = RefreshCalendarAsync();
     }
 
@@ -438,8 +438,29 @@ public class MainViewModel : Observable
         }
     }
 
+    /// <summary>用 Windows 定位服務取得位置給天氣使用。quiet 為 true 時（啟動時自動更新）失敗不顯示訊息、保留原本的位置。</summary>
+    public async Task UseMyLocationAsync(bool quiet = false)
+    {
+        if (!quiet) CityStatus = "正在向 Windows 取得位置…";
+        var r = await LocationService.LocateAsync();
+        if (!r.Ok)
+        {
+            if (!quiet) { CityStatus = r.Message; Settings.UseMyLocation = false; }
+            return;
+        }
+        Settings.Latitude = r.Latitude;
+        Settings.Longitude = r.Longitude;
+        Settings.City = r.Name;
+        Settings.UseMyLocation = true;
+        CityResults.Clear();
+        if (!quiet) CityStatus = $"已改用目前位置：{r.Name}。之後每次啟動會自動更新。";
+        ScheduleSave();
+        await RefreshWeatherAsync();
+    }
+
     public async Task ChooseCityAsync(GeoResult g)
     {
+        Settings.UseMyLocation = false;   // 手動選了城市就不再自動定位
         Settings.Latitude = g.Latitude;
         Settings.Longitude = g.Longitude;
         Settings.City = g.Name;

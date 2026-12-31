@@ -188,7 +188,12 @@
                                         <Button Grid.Column="1" Style="{StaticResource PillButton}" Content="搜尋" Margin="6,0,0,0"
                                                 Click="CitySearch_Click" />
                                     </Grid>
-                                    <TextBlock Text="{Binding CityStatus}" Style="{StaticResource Dim}" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button Style="{StaticResource GhostButton}" Content="使用我的位置" Padding="10,3" Margin="0,0,6,0" Click="UseMyLocation_Click"
+                                                ToolTip="用 Windows 的定位服務取得目前位置；只會用大約一公里精度的座標查天氣" />
+                                        <Button Style="{StaticResource GhostButton}" Content="開啟 Windows 定位設定" Padding="10,3" Click="OpenLocationSettings_Click" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding CityStatus}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                     <ItemsControl ItemsSource="{Binding CityResults}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>

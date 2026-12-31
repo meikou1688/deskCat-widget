@@ -201,14 +201,15 @@ jobs:
           Start-Sleep -Seconds 1
           $env:DESKWIDGET_PET_TEST = ''
           # 最小寬度（存了過窄的寬度，開啟時要放寬）、今日宜忌、設定頁開著時貓不能在面板外
-          foreach ($case in 'min', 'almanac', 'settings') {
+          foreach ($case in 'min', 'almanac', 'settings', 'locate') {
             $cfg = @{ Scale = 1.0; Width = 368; Height = 620; Left = 330; Top = 60 }
             if ($case -eq 'min') { $cfg.Width = 200; $cfg.Scale = 1.25 }
             if ($case -eq 'settings') { $cfg.Width = 340; $cfg.Height = 560 }
+            if ($case -eq 'locate') { $cfg.Height = 700; $cfg.Top = 0 }
             $cfg | ConvertTo-Json | Set-Content $settings -Encoding utf8
             $env:DESKWIDGET_UI_TEST = $case
             $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
-            Start-Sleep -Seconds $(if ($case -eq 'settings') { 16 } else { 8 })
+            Start-Sleep -Seconds $(if ($case -eq 'settings') { 16 } elseif ($case -eq 'locate') { 30 } else { 8 })
             $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -219,6 +220,8 @@ jobs:
             Start-Sleep -Seconds 1
           }
           $env:DESKWIDGET_UI_TEST = ''
+          $t = Join-Path $env:APPDATA 'DeskWidget\ui-test.txt'
+          if (Test-Path $t) { Write-Host "LOCATETEST $(Get-Content $t -Raw)" } else { Write-Host 'LOCATETEST no result file' }
           # 每一組背景色調各擷取一張
           foreach ($theme in 'cream', 'cloud', 'mint', 'sakura', 'sky', 'sunset') {
             @{ Scale = 1.0; Theme = $theme; Width = 368; Height = 620; Left = 330; Top = 110 } | ConvertTo-Json | Set-Content $settings -Encoding utf8

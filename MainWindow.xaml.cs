@@ -67,6 +67,13 @@ public partial class MainWindow : Window
             if (test.Length == 0) return;
             await Task.Delay(2500);
             if (test.Contains("settings")) _vm.SettingsOpen = true;
+            if (test.Contains("locate"))
+            {
+                _vm.SettingsOpen = true;
+                await _vm.UseMyLocationAsync();
+                // 設定頁很長，截圖拍不到這一段，所以把結果寫成文字檔給試跑流程讀
+                try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test.txt"), $"UseMyLocation={_vm.Settings.UseMyLocation} City={_vm.Settings.City} Status={_vm.CityStatus}"); } catch { }
+            }
             if (test.Contains("almanac")) AlmanacButton.IsChecked = true;
         };
 
@@ -510,6 +517,17 @@ public partial class MainWindow : Window
         >= Key.NumPad0 and <= Key.NumPad9 => "數字鍵 " + ((int)key - (int)Key.NumPad0),
         _ => key.ToString(),
     };
+
+    private async void UseMyLocation_Click(object sender, RoutedEventArgs e)
+    {
+        try { await _vm.UseMyLocationAsync(); } catch (Exception ex) { App.Log(ex); }
+    }
+
+    private void OpenLocationSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:privacy-location") { UseShellExecute = true }); }
+        catch (Exception ex) { App.Log(ex); }
+    }
 
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 

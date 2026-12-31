@@ -94,6 +94,9 @@ public class AppSettings : Observable
     public double Height { get; set; } = 900;
 
     public string City { get => _city; set => Set(ref _city, value); }
+    private bool _useMyLocation;
+    /// <summary>天氣使用 Windows 定位服務回報的位置（使用者自己按下才會開啟）。</summary>
+    public bool UseMyLocation { get => _useMyLocation; set => Set(ref _useMyLocation, value); }
     public double Latitude { get; set; } = 25.05306;
     public double Longitude { get; set; } = 121.52639;
 
