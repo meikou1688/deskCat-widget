@@ -25,6 +25,7 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="lunar-csharp" Version="1.7.2" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />

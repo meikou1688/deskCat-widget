@@ -47,6 +47,29 @@ public partial class MainWindow : Window
         Loaded += (_, _) => ApplyColumns();
         _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.Scale)) ApplyColumns(); };
 
+        // 最小寬度：標題列的時間和四個按鈕要完整放得下（日期和農曆在第二行）。介面放大時最小寬度跟著放大；
+        // 以前存下的過窄尺寸，開啟時也會被放寬
+        void ApplyMinSize()
+        {
+            double sc = Math.Max(0.1, _vm.Settings.Scale);
+            MinWidth = Math.Ceiling(336 * sc);
+            MinHeight = Math.Ceiling(230 * sc);
+            if (Width < MinWidth) Width = MinWidth;
+            if (Height < MinHeight) Height = MinHeight;
+        }
+        ApplyMinSize();
+        _vm.Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppSettings.Scale)) ApplyMinSize(); };
+
+        // 測試用：啟動後自動打開設定頁或今日宜忌，讓自動試跑能擷取這些畫面
+        Loaded += async (_, _) =>
+        {
+            string test = Environment.GetEnvironmentVariable("DESKWIDGET_UI_TEST") ?? "";
+            if (test.Length == 0) return;
+            await Task.Delay(2500);
+            if (test.Contains("settings")) _vm.SettingsOpen = true;
+            if (test.Contains("almanac")) AlmanacButton.IsChecked = true;
+        };
+
         void ApplyLock()
         {
             bool locked = _vm.Settings.LockLayout;
@@ -404,7 +427,7 @@ public partial class MainWindow : Window
         if ((mods & NativeMethods.MOD_ALT) != 0) parts.Add("Alt");
         if ((mods & NativeMethods.MOD_SHIFT) != 0) parts.Add("Shift");
         if ((mods & NativeMethods.MOD_WIN) != 0) parts.Add("Win");
-        parts.Add(KeyInterop.KeyFromVirtualKey((int)vk).ToString());
+        parts.Add(KeyName(KeyInterop.KeyFromVirtualKey((int)vk)));
         return string.Join(" + ", parts);
     }
 
@@ -475,6 +498,18 @@ public partial class MainWindow : Window
         _help.Show();
         _help.Activate();
     }
+
+    /// <summary>把按鍵換成看得懂的名稱（例如 OemQuestion 顯示成 /）。</summary>
+    private static string KeyName(Key key) => key switch
+    {
+        Key.OemQuestion => "/", Key.OemPeriod => ".", Key.OemComma => ",", Key.OemSemicolon => ";", Key.OemQuotes => "'",
+        Key.OemOpenBrackets => "[", Key.OemCloseBrackets => "]", Key.OemPipe or Key.OemBackslash => "\\", Key.OemMinus => "-", Key.OemPlus => "=",
+        Key.OemTilde => "`", Key.Space => "空白鍵", Key.Return => "Enter", Key.Back => "Backspace", Key.Next => "PageDown", Key.Prior => "PageUp",
+        Key.Left => "←", Key.Right => "→", Key.Up => "↑", Key.Down => "↓",
+        >= Key.D0 and <= Key.D9 => ((int)key - (int)Key.D0).ToString(),
+        >= Key.NumPad0 and <= Key.NumPad9 => "數字鍵 " + ((int)key - (int)Key.NumPad0),
+        _ => key.ToString(),
+    };
 
     private void Help_Click(object sender, RoutedEventArgs e) => ShowHelp();
 

@@ -291,7 +291,7 @@ public sealed class PetHost
         _window.Topmost = _vm.Settings.PetDesktop || _vm.Settings.Topmost;
         UpdateStage();
         MoveWindow();
-        if (!_window.IsVisible) _window.Show();
+        if (!_window.IsVisible && _placed) _window.Show();
         if (!_timer.IsEnabled)
         {
             _clock.Restart();
@@ -343,11 +343,19 @@ public sealed class PetHost
                 }
             }
         }
-        if (stage.Platforms.Count == 0) return;
+        if (stage.Platforms.Count == 0)
+        {
+            // 面板裡暫時沒有可以站的卡片（例如設定頁開著、把其他卡片擠出畫面）：
+            // 先把貓收起來，不能讓牠留在舊的位置，否則面板一移動或縮小，牠就會懸在面板外面
+            _placed = false;
+            if (_window is { IsVisible: true }) _window.Hide();
+            return;
+        }
         bool reset = !_placed || desktop != _wasDesktop;
         _placed = true;
         _wasDesktop = desktop;
         _brain.SetStage(stage, reset);
+        if (_window is { IsVisible: false } && _timer.IsEnabled) { MoveWindow(); _window.Show(); }
     }
 
     private void Tick()

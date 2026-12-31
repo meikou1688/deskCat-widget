@@ -20,6 +20,11 @@ public static class AppInfo
         new("0.5.1", "2026-12-31", new[]
         {
             "修正拉大面板後一移動就縮回原本大小：移動和調整大小改由小工具自己處理，不再被 Windows 的視窗貼齊功能還原。",
+            "日期加上農曆（含閏月），旁邊的「？」會說明今天的黃曆：是不是吉日、宜、忌、沖煞、吉神凶煞。內容依傳統算法推算，僅供參考。",
+            "面板縮到最小時，時間、日期和按鈕都能完整顯示（日期移到時間下面一行；最小寬度會跟著介面縮放調整）。",
+            "修正設定頁開著或面板縮窄時，飯糰會留在面板外面的半空中：沒有地方可以站的時候牠會先躲起來，有位置再出來。",
+            "修正時間上方的飯糰在溫度持續偏高時一直炸毛：現在只在溫度警示跳出來的那段時間炸毛，之後恢復平常的樣子。",
+            "快捷鍵的名稱改成看得懂的寫法（例如 Ctrl + /）。",
             "修正快速拉大又縮小面板後，飯糰卡在同一個動作停不下來：版面變動時牠會先原地待著，穩定後再繼續活動。",
             "寬版的兩欄改成依各區塊的高度平均分配：天氣和系統監控在右欄，其餘區塊會自動補到比較矮的那一欄，不再全部堆在左邊。",
         }),
@@ -76,6 +81,7 @@ public static class AppInfo
     public static ThirdParty[] ThirdParties { get; } =
     {
         new("內建喵叫聲（Cat Purr & Meow，Kerzoven）", "CC0", "真貓錄音，來自 opengameart.org/content/cat-purr-meow；經過剪輯、降噪與調高音調"),
+        new("lunar-csharp 1.7.2", "MIT", "© 2022 6tail。黃曆的宜忌、沖煞、吉神凶煞"),
         new("LibreHardwareMonitorLib 0.9.6", "MPL-2.0",
             "硬體感測。原始碼：github.com/LibreHardwareMonitor/LibreHardwareMonitor（未修改）"),
         new("RAMSPDToolkit-NDD、DiskInfoToolkit、BlackSharp.Core", "MPL-2.0", "LibreHardwareMonitorLib 的相依元件（未修改）"),

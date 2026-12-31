@@ -97,6 +97,16 @@ public class MainViewModel : Observable
     // ───────── 時鐘、提醒 ─────────
 
     private string _timeText = "", _dateText = "";
+    private DateTime _almanacDate;
+    private string _lunarText = "", _almanacTitle = "", _almanacLuck = "", _almanacBody = "";
+    private bool _almanacGood = true;
+    /// <summary>農曆日期，例如「農曆十一月廿三」。</summary>
+    public string LunarText { get => _lunarText; private set => Set(ref _lunarText, value); }
+    public string AlmanacTitle { get => _almanacTitle; private set => Set(ref _almanacTitle, value); }
+    public string AlmanacLuck { get => _almanacLuck; private set => Set(ref _almanacLuck, value); }
+    public string AlmanacBody { get => _almanacBody; private set => Set(ref _almanacBody, value); }
+    public bool AlmanacGood { get => _almanacGood; private set => Set(ref _almanacGood, value); }
+
     public string TimeText { get => _timeText; private set => Set(ref _timeText, value); }
     public string DateText { get => _dateText; private set => Set(ref _dateText, value); }
 
@@ -106,6 +116,16 @@ public class MainViewModel : Observable
         FlushHeld();
         TimeText = now.ToString("HH:mm");
         DateText = $"{now:M月d日} {WeatherService.WeekdayName(now.DayOfWeek)}";
+        if (now.Date != _almanacDate)
+        {
+            _almanacDate = now.Date;
+            LunarText = Almanac.LunarDate(now);
+            var day = Almanac.Today(now);
+            AlmanacTitle = day?.Title ?? LunarText;
+            AlmanacLuck = day?.Luck ?? "今天的黃曆資料算不出來。";
+            AlmanacGood = day?.Good ?? true;
+            AlmanacBody = day == null ? "" : string.Join("\n", day.Lines);
+        }
 
         foreach (var r in Settings.Reminders.Where(r => r.Due <= now).ToList())
         {
@@ -214,7 +234,6 @@ public class MainViewModel : Observable
     {
         int hour = DateTime.Now.Hour;
         CatMood = BubbleVisible ? (_bubbleHot ? "hot" : "alert")
-            : _overheating ? "hot"
             : hour < 6 ? "sleep"
             : "calm";
     }
