@@ -119,7 +119,16 @@ jobs:
           $env:DESKWIDGET_PET_TEST = ''
           # 寬版：面板拉寬後應該分成兩欄（便利貼、行程、提醒在左，天氣和系統監控在右）
           foreach ($wide in 760, 1000) {
-            @{ Scale = 1.0; Width = $wide; Height = 640; Left = 12; Top = 60 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+            # 760 用預設的少量內容，1000 放進比較多的便利貼、提醒和通知，檢查兩欄是否平均
+            $cfg = @{ Scale = 1.0; Width = $wide; Height = 640; Left = 12; Top = 60 }
+            if ($wide -eq 760) {
+              $cfg.Notes = @(@{ Text = '在這裡寫下便利貼。' }, @{ Text = '右上角可以換顏色或刪除。'; Color = '#FBD3DA' })
+            } else {
+              $cfg.Notes = @(@{ Text = '買貓罐頭' }, @{ Text = '週五交設計稿'; Color = '#FBD3DA' }, @{ Text = '回覆客戶的信' }, @{ Text = '預約洗牙'; Color = '#FBD3DA' }, @{ Text = '整理素材資料夾' }, @{ Text = '剪輯新影片'; Color = '#FBD3DA' })
+              $cfg.Reminders = @(@{ Text = '喝水'; Due = '2027-01-01T10:00:00'; Daily = $true }, @{ Text = '開會'; Due = '2027-01-01T14:30:00' }, @{ Text = '倒垃圾'; Due = '2027-01-01T20:00:00'; Daily = $true })
+              $cfg.Notices = @(@{ Time = '2026-12-31T09:00:00'; Title = '提醒'; Message = '該喝水了喵' }, @{ Time = '2026-12-31T08:30:00'; Title = '提醒'; Message = '開會 10 分鐘後開始喵' })
+            }
+            $cfg | ConvertTo-Json -Depth 5 | Set-Content $settings -Encoding utf8
             $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
             Start-Sleep -Seconds 9
             $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
