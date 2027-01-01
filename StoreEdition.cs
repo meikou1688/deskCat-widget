@@ -52,8 +52,6 @@ public static class StoreEdition
         }
     }
 
-    public static string EditionText => IsStore ? "Microsoft Store 版" : "";
-
     public static string CpuTempButton => IsStore ? "CPU 溫度說明…" : "啟用 CPU 溫度…";
 
     public static string CpuTempIntro => IsStore

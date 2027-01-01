@@ -112,7 +112,7 @@
                                     Visibility="{Binding SettingsOpen, Converter={StaticResource BoolVis}}">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,8">
-                                        <TextBlock Style="{StaticResource CardTitle}"><Run Text="設定" /><Run Text="　版本 " /><Run Text="{x:Static local:AppInfo.Version}" /><Run Text="　" /><Run Text="{x:Static local:StoreEdition.EditionText}" /></TextBlock>
+                                        <TextBlock Style="{StaticResource CardTitle}"><Run Text="設定" /><Run Text="　版本 " /><Run Text="{x:Static local:AppInfo.Version}" /></TextBlock>
                                         <Button Style="{StaticResource GhostButton}" Content="說明與改版歷程" HorizontalAlignment="Right"
                                                 Padding="10,3" Click="Help_Click" />
                                     </Grid>

@@ -28,4 +28,5 @@ for size in (16, 24, 32, 48, 256):
     im.save(f"{out}/Square44x44Logo.targetsize-{size}_altform-unplated.png")
     im.save(f"{out}/Square44x44Logo.targetsize-{size}_altform-lightunplated.png")
 # 商店頁面用的 300x300 標誌（上傳到 Partner Center，不放進套件）
-fit(300, 300, 0.06).save(f"{out}/../listing/store-logo-300.png") if False else None
+if len(sys.argv) > 3:
+    fit(300, 300, 0.06).save(sys.argv[3])
