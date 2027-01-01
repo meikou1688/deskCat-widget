@@ -1,8 +1,8 @@
 {
-  "_說明": "在 Partner Center 保留名稱後，到「產品身分」頁面把三個值照抄到這裡（大小寫、空格、標點都要一樣）。目前是測試用的暫定值，不能直接上傳商店。",
-  "identityName": "MeikouLiveStudio.DeskWidget",
-  "publisher": "CN=00000000-0000-0000-0000-000000000000",
-  "publisherDisplayName": "Meikou Live Studio",
+  "_說明": "Partner Center 產品「飯糰桌面小工具」（Store ID 9NBJCZQPZ9MG）的 Product identity，2027-01-01 保留名稱後照抄。這些值不是密碼，會公開在套件裡。",
+  "identityName": "MeikouLiveStudio.4351591A83162",
+  "publisher": "CN=DA860540-70ED-4F0A-9C87-8F6D7F1967A2",
+  "publisherDisplayName": "Meikou",
   "displayName": "飯糰桌面小工具",
   "description": "天氣、硬體監控、便利貼、提醒與 Google 日曆行程的桌面面板，由三花貓「飯糰」告知通知。"
 }
