@@ -11,6 +11,7 @@ namespace DeskWidget;
 public static class StoreEdition
 {
     public const string StartupTaskId = "DeskWidgetStartup";
+    public const string StoreName = "飯糰桌面小工具";
     public const string PrivacyUrl = "https://github.com/meikou1688/deskCat-widget/blob/main/PRIVACY.md";
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
@@ -104,7 +105,7 @@ public static class StoreEdition
             {
                 Windows.ApplicationModel.StartupTaskState.Enabled or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy => (true, ""),
                 Windows.ApplicationModel.StartupTaskState.DisabledByUser =>
-                    (false, "開機啟動之前在 Windows 被關掉了。請到 Windows 的「設定 > 應用程式 > 啟動」把桌面小工具打開。"),
+                    (false, "開機啟動之前在 Windows 被關掉了。請到 Windows 的「設定 > 應用程式 > 啟動」把飯糰桌面小工具打開。"),
                 Windows.ApplicationModel.StartupTaskState.DisabledByPolicy =>
                     (false, "這台電腦的管理原則不允許開機啟動。"),
                 _ => (false, ""),

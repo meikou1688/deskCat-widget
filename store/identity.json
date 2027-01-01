@@ -3,6 +3,6 @@
   "identityName": "MeikouLiveStudio.DeskWidget",
   "publisher": "CN=00000000-0000-0000-0000-000000000000",
   "publisherDisplayName": "Meikou Live Studio",
-  "displayName": "桌面小工具",
-  "description": "天氣、硬體監控、便利貼、提醒與 Google 日曆行程的桌面小工具，由三花貓「飯糰」告知通知。"
+  "displayName": "飯糰桌面小工具",
+  "description": "天氣、硬體監控、便利貼、提醒與 Google 日曆行程的桌面面板，由三花貓「飯糰」告知通知。"
 }

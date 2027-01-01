@@ -1,6 +1,6 @@
 # 隱私權政策｜Privacy Policy
 
-適用產品：桌面小工具（DeskWidget），包含 Microsoft Store 版與從 GitHub 下載的版本。
+適用產品：飯糰桌面小工具（Microsoft Store 版）與桌面小工具（DeskWidget，從 GitHub 下載的版本）。兩者是同一個軟體。
 發行者：Meikou Live Studio
 最後更新：2027-01-01
 
@@ -65,7 +65,7 @@
 
 # Privacy Policy (English)
 
-Product: DeskWidget (桌面小工具), both the Microsoft Store edition and the edition downloaded from GitHub.
+Product: 飯糰桌面小工具 (the Microsoft Store edition) and 桌面小工具 / DeskWidget (the edition downloaded from GitHub). They are the same software.
 Publisher: Meikou Live Studio
 Last updated: 2027-01-01
 

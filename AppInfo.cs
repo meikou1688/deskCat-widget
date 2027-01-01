@@ -6,7 +6,8 @@ public record ThirdParty(string Name, string License, string Note);
 /// <summary>產品名稱、版權宣告、改版歷程與第三方元件聲明。要修改這些文字只需要改這個檔案。</summary>
 public static class AppInfo
 {
-    public const string Name = "桌面小工具";
+    /// <summary>Microsoft Store 版用商店上保留的名稱；GitHub 版維持原名。</summary>
+    public static string Name => StoreEdition.IsStore ? StoreEdition.StoreName : "桌面小工具";
     public const string Owner = "Meikou Live Studio";
     public const string Copyright = "© 2026 Meikou Live Studio. All rights reserved.";
 
