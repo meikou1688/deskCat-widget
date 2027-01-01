@@ -362,6 +362,9 @@ jobs:
             '3-info'    = @{ Scale = 1.15; Width = 1060; Height = 980; Left = 430; Top = 50; Topmost = $true; Theme = 'sky'; ShowNotes = $false; ShowCalendar = $false; ShowReminders = $false; Todos = $todos }
             '4-theme'   = @{ Scale = 1.25; Width = 470; Height = 1000; Left = 725; Top = 40; Topmost = $true; Theme = 'sakura'; Notes = $notes; ShowCalendar = $false; ShowReminders = $false }
           }
+          # 游標移到角落：飯糰在滑鼠靠近時會變透明，停在畫面中央會讓截圖裡的貓像殘影
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 4, 4
           $env:DESKWIDGET_STORE = '1'
           foreach ($name in $shots.Keys) {
             $shots[$name] | ConvertTo-Json -Depth 5 | Set-Content $settings -Encoding utf8
