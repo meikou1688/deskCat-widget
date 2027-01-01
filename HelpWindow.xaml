@@ -68,11 +68,12 @@
 
             <TextBlock Text="CPU 溫度" Style="{StaticResource Sub}" />
             <TextBlock Style="{StaticResource P}"
-                       Text="Windows 沒有提供讀取 CPU 溫度的正式方法，需要 PawnIO 驅動程式加上系統管理員權限。到設定的「CPU 溫度」依序按「下載並安裝 PawnIO」和「以系統管理員身分重新啟動」；勾選「以後自動用系統管理員身分啟動」後只需同意一次。顯示卡溫度與各項使用率不需要這些步驟。記憶體沒有溫度感測器時，只顯示使用量。讀不到的數值會顯示「無法取得」，不會顯示假數值。" />
+                       Text="{x:Static local:StoreEdition.CpuTempHelp}" />
 
             <TextBlock Text="資料存放位置" Style="{StaticResource Sub}" />
             <TextBlock Style="{StaticResource P}"
-                       Text="設定、便利貼與提醒存在 %AppData%\DeskWidget\settings.json，只留在這台電腦。天氣查詢只會送出城市名稱與經緯度。" />
+                       Text="{x:Static local:StoreEdition.DataHelp}" />
+            <TextBlock Style="{StaticResource P}"><Hyperlink NavigateUri="{x:Static local:StoreEdition.PrivacyUrl}" RequestNavigate="Link_RequestNavigate">隱私權政策</Hyperlink></TextBlock>
 
             <TextBlock Text="改版歷程" Style="{StaticResource H}" />
             <ItemsControl x:Name="ChangeList">

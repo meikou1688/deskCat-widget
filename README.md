@@ -4,7 +4,7 @@ Windows 10／11 的桌面小工具：天氣、CPU／GPU／記憶體監控、便�
 
 ![桌面小工具畫面](docs/screenshot.png)
 
-> **目前狀態：0.7.0**
+> **目前狀態：1.0.0**
 > 每次推送都會在 GitHub 的 Windows 環境自動建置並試跑（確認能啟動、沒有錯誤記錄，上圖就是試跑時擷取的畫面）。0.4.0 新增的飯糰動作只在試跑畫面中確認過有出現，喵叫聲沒有人實際聽過；0.3.0 新增的拖曳調整大小、啟用 CPU 溫度流程、說明頁與安裝程式，也還沒有人實際操作測試過，遇到問題歡迎回報。
 
 ## 功能
@@ -80,6 +80,12 @@ makensis /DSRC=. /DPUBLISH=publish-folder /DOUTFILE=DeskWidget-Setup.exe install
 | `tests/PetPreview/` | 把三花貓的動作畫成 SVG 預覽，並模擬 30 分鐘的行為 |
 
 ## 改版歷程
+
+### 1.0.0（2027-01-01）
+
+- 新增 Microsoft Store 版（MSIX 套件，製作方式見 `store/`）：由 Microsoft Store 安裝與自動更新，開機啟動改用 Windows 的「啟動應用程式」設定。
+- Microsoft Store 版依商店規定不下載驅動程式、不以系統管理員身分執行；有開著 LibreHardwareMonitor 或 Core Temp 時一樣會顯示 CPU 溫度。GitHub 版功能不變。
+- 新增[隱私權政策](PRIVACY.md)。
 
 ### 0.7.0（2026-12-31）
 

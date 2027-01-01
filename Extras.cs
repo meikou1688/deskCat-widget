@@ -259,13 +259,14 @@ public partial class MainViewModel
     private void TickUpdate(DateTime now)
     {
         // 啟動 20 秒後查第一次，之後每天一次
+        if (StoreEdition.IsStore) return;   // 商店版只由 Microsoft Store 更新
         if (!Settings.CheckUpdates || (now - _startedAt).TotalSeconds < 20 || (now - _updateCheckedAt).TotalHours < 24) return;
         _ = CheckUpdateAsync(false);
     }
 
     public async Task CheckUpdateAsync(bool manual)
     {
-        if (UpdateBusy) return;
+        if (UpdateBusy || StoreEdition.IsStore) return;
         _updateCheckedAt = DateTime.Now;
         UpdateBusy = true;
         if (manual) UpdateStatus = "正在查詢最新版本…";
@@ -293,7 +294,7 @@ public partial class MainViewModel
     public async Task<string?> DownloadUpdateAsync()
     {
         if (_update is not { } u || UpdateBusy) return null;
-        if (!UpdateService.CanInstall(u)) return null;
+        if (StoreEdition.IsStore || !UpdateService.CanInstall(u)) return null;
         UpdateBusy = true;
         try
         {

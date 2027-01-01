@@ -32,7 +32,8 @@ public partial class MainWindow : Window
         DataContext = vm;
         InitializeComponent();
         RestoreSavedBounds();
-        AutoStartBox.IsChecked = IsAutoStartEnabled();
+        if (StoreEdition.IsStore) _ = RefreshStoreStartupAsync();
+        else AutoStartBox.IsChecked = IsAutoStartEnabled();
         ApplyOpacity();
         BuildThemeBox();
         // 面板拉寬到一定寬度就分成兩欄（便利貼、行程、提醒、通知在左，天氣和系統監控在右）。
@@ -74,6 +75,21 @@ public partial class MainWindow : Window
                 await _vm.UseMyLocationAsync();
                 // 設定頁很長，截圖拍不到這一段，所以把結果寫成文字檔給試跑流程讀
                 try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test.txt"), $"UseMyLocation={_vm.Settings.UseMyLocation} City={_vm.Settings.City} Status={_vm.CityStatus}"); } catch { }
+            }
+            if (test.Contains("store"))
+            {
+                // 商店版試跑：確認套件身分、開機啟動能開能關，結果寫成文字檔
+                _vm.SettingsOpen = true;
+                string r = $"packaged={StoreEdition.IsPackaged} store={StoreEdition.IsStore} admin={_vm.IsAdmin} shared={StoreEdition.SharedFileDir}";
+                if (StoreEdition.IsPackaged)
+                {
+                    r += $" startup-before={await StoreEdition.GetStartupAsync()}";
+                    var (on, msg) = await StoreEdition.SetStartupAsync(true);
+                    r += $" startup-enable={on} {msg}";
+                    await StoreEdition.SetStartupAsync(false);
+                    r += $" startup-after-disable={await StoreEdition.GetStartupAsync()}";
+                }
+                try { File.WriteAllText(Path.Combine(SettingsStore.Dir, "ui-test-store.txt"), r); } catch { }
             }
             if (test.Contains("almanac")) AlmanacButton.IsChecked = true;
             if (test.Contains("update"))
@@ -656,9 +672,24 @@ public partial class MainWindow : Window
         return task && matches ? logon : RunKeyExists();
     }
 
+    private async Task RefreshStoreStartupAsync()
+    {
+        bool on = await StoreEdition.GetStartupAsync();
+        AutoStartBox.IsChecked = on;
+    }
+
+    private async void StoreAutoStart(bool want)
+    {
+        var (on, message) = await StoreEdition.SetStartupAsync(want);
+        AutoStartBox.IsChecked = on;
+        _vm.SetupStatus = message;
+        if (message.Length > 0) _vm.PushNotice("開機啟動", message);
+    }
+
     private void AutoStart_Click(object sender, RoutedEventArgs e)
     {
         bool want = AutoStartBox.IsChecked == true;
+        if (StoreEdition.IsStore) { StoreAutoStart(want); return; }
         try
         {
             if (_vm.ElevatedTask)
@@ -695,11 +726,13 @@ public partial class MainWindow : Window
 
     private void RestartAdmin_Click(object sender, RoutedEventArgs e)
     {
+        if (StoreEdition.IsStore) return;
         if (StartSelf("--restart", elevate: true)) ((App)Application.Current).ExitApp();
     }
 
     private void ElevatedTask_Click(object sender, RoutedEventArgs e)
     {
+        if (StoreEdition.IsStore) return;
         bool want = ElevatedTaskBox.IsChecked == true;
         _vm.SetupStatus = "";
         if (want)
@@ -747,7 +780,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async void InstallPawnIo_Click(object sender, RoutedEventArgs e)
     {
-        if (_installing) return;
+        if (_installing || StoreEdition.IsStore) return;
         _installing = true;
         try
         {
@@ -812,8 +845,9 @@ public partial class MainWindow : Window
         {
             _vm.SetupStatus = "正在產生診斷報告…";
             var report = await _vm.SensorReportAsync();
-            Directory.CreateDirectory(SettingsStore.Dir);
-            var file = Path.Combine(SettingsStore.Dir, "感測器診斷.txt");
+            string reportDir = StoreEdition.SharedFileDir;
+            Directory.CreateDirectory(reportDir);
+            var file = Path.Combine(reportDir, "感測器診斷.txt");
             await File.WriteAllTextAsync(file, report, System.Text.Encoding.UTF8);
             Process.Start(new ProcessStartInfo("notepad.exe", $"\"{file}\"") { UseShellExecute = true });
             _vm.SetupStatus = "報告已用記事本開啟，可以把內容貼給開發者。";

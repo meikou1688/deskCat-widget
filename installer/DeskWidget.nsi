@@ -1,4 +1,4 @@
-﻿Unicode true
+Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
@@ -6,7 +6,7 @@
 !define APPNAME "桌面小工具"
 !define APPID "DeskWidget"
 !ifndef VERSION
-  !define VERSION "0.7.0"
+  !define VERSION "1.0.0"
 !endif
 !define PUBLISHER "Meikou Live Studio"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}"

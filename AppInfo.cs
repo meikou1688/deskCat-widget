@@ -17,6 +17,12 @@ public static class AppInfo
 
     public static ChangeEntry[] Changes { get; } =
     {
+        new("1.0.0", "2027-01-01", new[]
+        {
+            "新增 Microsoft Store 版：由 Microsoft Store 安裝與自動更新，開機啟動改用 Windows 的「啟動應用程式」設定。",
+            "Microsoft Store 版依商店規定不下載驅動程式、不以系統管理員身分執行；有開著 LibreHardwareMonitor 或 Core Temp 時一樣會顯示 CPU 溫度。從 GitHub 下載的版本功能不變。",
+            "新增隱私權政策，說明頁可以直接開啟。",
+        }),
         new("0.7.0", "2026-12-31", new[]
         {
             "硬體區塊加上網路上傳與下載速度、各顆硬碟的剩餘空間。",

@@ -264,6 +264,138 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "makensis 失敗" }
           Compress-Archive -Path out/portable/DeskWidget -DestinationPath "out/DeskWidget-$env:VERSION-portable-win-x64.zip"
 
+      - name: 製作 Microsoft Store 版套件（MSIX）
+        shell: pwsh
+        run: ./store/build-msix.ps1 -PublishDir out/folder -OutDir out/store -SelfSign
+
+      - name: 安裝並試跑商店版套件
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($path) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save($path); $g.Dispose(); $bmp.Dispose()
+          }
+          New-Item -ItemType Directory -Force out/smoke/store | Out-Null
+          $settings = Join-Path $env:APPDATA 'DeskWidget\settings.json'
+          New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
+          Remove-Item (Join-Path $env:APPDATA 'DeskWidget\error.log') -ErrorAction SilentlyContinue
+          @{ Scale = 1.0; Width = 368; Height = 700; Left = 330; Top = 0 } | ConvertTo-Json | Set-Content $settings -Encoding utf8
+          # 先用未封裝的程式加上 DESKWIDGET_STORE=1 擷取商店版的設定頁（不該出現檢查更新、PawnIO、系統管理員）
+          $env:DESKWIDGET_STORE = '1'; $env:DESKWIDGET_UI_TEST = 'settings'
+          $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+          Start-Sleep -Seconds 14
+          Shot "$PWD/out/smoke/store/settings-store-ui.png"
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          $env:DESKWIDGET_STORE = ''; $env:DESKWIDGET_UI_TEST = ''
+          Start-Sleep -Seconds 1
+
+          # 安裝自簽的測試套件，從開始功能表的進入點啟動（和使用者從商店安裝後的啟動方式相同）
+          Import-Certificate -FilePath out/store/DeskWidget-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $msix = (Get-ChildItem out/store/*-store-test.msix | Select-Object -First 1).FullName
+          Add-AppxPackage -Path $msix
+          $pkg = Get-AppxPackage | Where-Object { $_.InstallLocation -and (Test-Path (Join-Path $_.InstallLocation 'DeskWidget.exe')) } | Select-Object -First 1
+          if (-not $pkg) { throw '套件沒有安裝成功' }
+          Write-Host "STORETEST installed $($pkg.PackageFullName)"
+          [Environment]::SetEnvironmentVariable('DESKWIDGET_UI_TEST', 'store', 'User')
+          Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!App"
+          Start-Sleep -Seconds 25
+          Shot "$PWD/out/smoke/store/packaged.png"
+          [Environment]::SetEnvironmentVariable('DESKWIDGET_UI_TEST', $null, 'User')
+          $proc = Get-Process DeskWidget -ErrorAction SilentlyContinue
+          $alive = [bool]$proc
+          Write-Host "STORETEST alive=$alive path=$($proc.Path)"
+          $virt = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Roaming\DeskWidget"
+          Write-Host "STORETEST virtual dir exists=$(Test-Path $virt)"
+          foreach ($d in $virt, (Join-Path $env:APPDATA 'DeskWidget')) {
+            if (Test-Path $d) {
+              Get-ChildItem $d | ForEach-Object { Write-Host "STORETEST file $($_.FullName) $($_.Length)" }
+              $r = Join-Path $d 'ui-test-store.txt'; if (Test-Path $r) { Write-Host "STORETEST result $(Get-Content $r -Raw)" }
+              $l = Join-Path $d 'error.log'; if (Test-Path $l) { Write-Host "STORETEST error.log in $d"; Get-Content $l; Copy-Item $l out/smoke/store/error.log }
+            }
+          }
+          if ($proc) { $proc | Stop-Process -Force }
+          Start-Sleep -Seconds 2
+          Remove-AppxPackage -Package $pkg.PackageFullName
+          Remove-Item $settings -ErrorAction SilentlyContinue
+          if (-not $alive) { throw '商店版套件啟動後就結束了' }
+          if (Test-Path out/smoke/store/error.log) { throw '商店版套件執行時記錄了錯誤' }
+          Write-Host 'STORETEST 商店版套件試跑正常'
+
+      - name: 擷取商店頁面用的畫面
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "無法調整解析度：$_" }
+          Start-Sleep -Seconds 3
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          Write-Host "SHOTS screen $($b.Width)x$($b.Height)"
+          # 乾淨的漸層背景蓋住桌面上的其他視窗，小工具設成最上層
+          $backdrop = @'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $f = New-Object System.Windows.Forms.Form
+          $f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.ShowInTaskbar = $false
+          $f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $f.Add_Paint({ param($s, $e)
+            $r = $s.ClientRectangle
+            $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush $r, ([System.Drawing.Color]::FromArgb(255, 252, 226, 206)), ([System.Drawing.Color]::FromArgb(255, 196, 222, 236)), 35
+            $e.Graphics.FillRectangle($br, $r) })
+          [System.Windows.Forms.Application]::Run($f)
+          '@
+          Set-Content out/backdrop.ps1 $backdrop -Encoding utf8
+          $bg = Start-Process pwsh -ArgumentList '-NoProfile', '-File', "$PWD/out/backdrop.ps1" -PassThru
+          Start-Sleep -Seconds 4
+          $settings = Join-Path $env:APPDATA 'DeskWidget\settings.json'
+          New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null
+          New-Item -ItemType Directory -Force out/smoke/store-shots | Out-Null
+          $notes = @(@{ Text = '週五交設計稿' }, @{ Text = '買貓罐頭'; Color = '#FBD3DA' })
+          $todos = @(@{ Text = '回覆客戶的信'; Done = $true }, @{ Text = '剪輯新影片' }, @{ Text = '預約洗牙' })
+          $rem = @(@{ Text = '喝水'; Due = '2027-06-01T15:00:00'; Daily = $true }, @{ Text = '開會'; Due = '2027-06-01T14:30:00' })
+          $shots = [ordered]@{
+            '1-main'    = @{ Scale = 1.25; Width = 470; Height = 1000; Left = 725; Top = 40; Topmost = $true; Notes = $notes; ShowCalendar = $false; ShowReminders = $false }
+            '2-columns' = @{ Scale = 1.15; Width = 1060; Height = 960; Left = 430; Top = 60; Topmost = $true; Notes = $notes; Todos = $todos; Reminders = $rem; ShowCalendar = $false }
+            '3-info'    = @{ Scale = 1.15; Width = 1060; Height = 980; Left = 430; Top = 50; Topmost = $true; Theme = 'sky'; ShowNotes = $false; ShowCalendar = $false; ShowReminders = $false; Todos = $todos }
+            '4-theme'   = @{ Scale = 1.25; Width = 470; Height = 1000; Left = 725; Top = 40; Topmost = $true; Theme = 'sakura'; Notes = $notes; ShowCalendar = $false; ShowReminders = $false }
+          }
+          $env:DESKWIDGET_STORE = '1'
+          foreach ($name in $shots.Keys) {
+            $shots[$name] | ConvertTo-Json -Depth 5 | Set-Content $settings -Encoding utf8
+            $env:DESKWIDGET_UI_TEST = if ($name -eq '3-info') { 'info' } else { '' }
+            $p = Start-Process -FilePath out/folder/DeskWidget.exe -PassThru
+            Start-Sleep -Seconds 18
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("$PWD/out/smoke/store-shots/$name.png"); $g.Dispose(); $bmp.Dispose()
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Start-Sleep -Seconds 1
+          }
+          $env:DESKWIDGET_STORE = ''; $env:DESKWIDGET_UI_TEST = ''
+          if (-not $bg.HasExited) { Stop-Process -Id $bg.Id -Force }
+          Remove-Item $settings -ErrorAction SilentlyContinue
+
+      - name: Windows 應用程式認證套件（WACK）
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          $appcert = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $appcert)) { Write-Host 'WACK 這台機器沒有安裝 App Certification Kit'; exit 0 }
+          $msix = (Get-ChildItem out/store/*-store-test.msix | Select-Object -First 1).FullName
+          & $appcert reset | Out-Host
+          & $appcert test -appxpackagepath $msix -reportoutputpath "$PWD\out\store\wack-report.xml" | Out-Host
+          Write-Host "WACK exit=$LASTEXITCODE"
+          if (Test-Path out/store/wack-report.xml) {
+            [xml]$x = Get-Content out/store/wack-report.xml
+            Write-Host "WACK overall=$($x.REPORT.OVERALL_RESULT)"
+            $x.SelectNodes('//TEST') | ForEach-Object { Write-Host "WACK $($_.RESULT.InnerText) | $($_.NAME)" }
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: DeskWidget-${{ env.VERSION }}
@@ -271,6 +403,9 @@ jobs:
             out/DeskWidget-Setup-*.exe
             out/DeskWidget-*-portable-win-x64.zip
             out/smoke/
+            out/store/*.msix
+            out/store/*.cer
+            out/store/wack-report.xml
 
       - name: 建立 Release
         if: github.event_name == 'workflow_dispatch' && inputs.release

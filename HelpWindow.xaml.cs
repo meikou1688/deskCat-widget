@@ -15,6 +15,14 @@ public partial class HelpWindow : Window
         HotkeyHelp.Text = $"按 {hotkey} 可以一鍵隱藏或叫出小工具，也可以點系統匣（畫面右下角）的貓圖示，或按面板右上角的隱藏按鈕。" +
                           "快捷鍵可以在設定裡更改。在系統匣圖示按右鍵可以結束小工具。";
         ChangeList.ItemsSource = AppInfo.Changes;
-        ThirdPartyList.ItemsSource = AppInfo.ThirdParties;
+        ThirdPartyList.ItemsSource = StoreEdition.IsStore
+            ? AppInfo.ThirdParties.Where(t => t.Name != "PawnIO").ToArray()
+            : AppInfo.ThirdParties;
+    }
+
+    private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
+        e.Handled = true;
     }
 }

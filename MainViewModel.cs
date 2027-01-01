@@ -25,6 +25,9 @@ public partial class MainViewModel : Observable
     public ObservableCollection<GeoResult> CityResults { get; } = new();
     public bool IsAdmin { get; } = SensorService.IsAdministrator;
     public bool IsNotAdmin => !IsAdmin;
+    public bool IsStore => StoreEdition.IsStore;
+    public bool IsNotStore => !StoreEdition.IsStore;
+    public bool ShowRestartAdmin => IsNotAdmin && IsNotStore;
 
     /// <summary>要跳出系統通知時觸發（標題、內容）。</summary>
     public event Action<string, string>? Notify;
@@ -333,7 +336,7 @@ public partial class MainViewModel : Observable
         get => _pawnIo;
         private set { if (Set(ref _pawnIo, value)) { Raise(nameof(PawnIoMissing)); Raise(nameof(PawnIoText)); } }
     }
-    public bool PawnIoMissing => !_pawnIo;
+    public bool PawnIoMissing => !_pawnIo && !StoreEdition.IsStore;
     public string PawnIoText => _pawnIo ? "✓ 已偵測到 PawnIO 驅動程式" : "✗ 尚未偵測到 PawnIO 驅動程式";
     public string AdminText => IsAdmin ? "✓ 目前以系統管理員身分執行" : "✗ 目前不是以系統管理員身分執行";
     public bool ElevatedTask { get => _elevatedTask; set => Set(ref _elevatedTask, value); }
