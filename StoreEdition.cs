@@ -12,7 +12,7 @@ public static class StoreEdition
 {
     public const string StartupTaskId = "DeskWidgetStartup";
     public const string StoreName = "飯糰桌面小工具";
-    public const string PrivacyUrl = "https://github.com/meikou1688/deskCat-widget/blob/main/PRIVACY.md";
+    public const string PrivacyUrl = "https://meikoulive.com/privacy/widget";
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetCurrentPackageFullName(ref int length, char[]? name);
