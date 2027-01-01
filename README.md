@@ -41,6 +41,7 @@ Windows 沒有提供讀取 CPU 溫度的正式方法，必須透過驅動程式�
 - 設定、便利貼與提醒存在 `%AppData%\DeskWidget\settings.json`，只留在本機。
 - 日曆網址等同密碼，會以 Windows DPAPI（目前使用者）加密後才寫入設定檔。
 - 天氣查詢只會把城市名稱與經緯度送到 Open-Meteo。
+- 完整的隱私說明在 <https://meikoulive.com/privacy/widget>。有問題請寫信到 <meikou.tw@gmail.com>，或到 Issues 留言。
 
 ## 從原始碼建置
 
