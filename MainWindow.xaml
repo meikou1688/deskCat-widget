@@ -117,13 +117,16 @@
                                                 Padding="10,3" Click="Help_Click" />
                                     </Grid>
 
-                                    <WrapPanel Margin="0,0,0,2">
+                                    <WrapPanel Margin="0,0,0,2" Visibility="{Binding IsNotStore, Converter={StaticResource BoolVis}}">
                                         <Button Style="{StaticResource GhostButton}" Content="檢查更新" Padding="10,3" Margin="0,0,6,6" Click="CheckUpdate_Click" />
                                         <Button Style="{StaticResource PillButton}" Content="{Binding UpdateActionText}" Margin="0,0,6,6" Click="InstallUpdate_Click"
                                                 Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}" />
                                         <CheckBox Style="{StaticResource Check}" Content="每天自動檢查新版本" IsChecked="{Binding Settings.CheckUpdates}" />
                                     </WrapPanel>
-                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Visibility="{Binding IsNotStore, Converter={StaticResource BoolVis}}" />
+                                    <TextBlock Text="這是 Microsoft Store 版，新版本由 Microsoft Store 自動更新。" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Visibility="{Binding IsStore, Converter={StaticResource BoolVis}}" />
 
                                     <TextBlock Text="背景透明度（文字不會變淡）" Style="{StaticResource Dim}" />
                                     <Slider Minimum="0.3" Maximum="1" Value="{Binding Settings.Opacity}" Margin="0,2,0,8" />
@@ -264,21 +267,22 @@
 
                                     <TextBlock Text="CPU 溫度" Style="{StaticResource Dim}" FontWeight="Bold" Margin="0,14,0,4" />
                                     <TextBlock Style="{StaticResource Dim}"
-                                               Text="Windows 沒有提供讀取 CPU 溫度的正式方法，要靠驅動程式加上系統管理員權限直接讀硬體。需要下面兩個條件，其他功能都不需要。" />
-                                    <TextBlock Text="{Binding PawnIoText}" Margin="0,8,0,0" />
+                                               Text="{x:Static local:StoreEdition.CpuTempIntro}" />
+                                    <TextBlock Text="{Binding PawnIoText}" Margin="0,8,0,0" Visibility="{Binding IsNotStore, Converter={StaticResource BoolVis}}" />
                                     <Button Style="{StaticResource PillButton}" Content="下載並安裝 PawnIO（官方安裝程式）" Margin="0,6,0,0"
                                             HorizontalAlignment="Left" Click="InstallPawnIo_Click"
                                             Visibility="{Binding PawnIoMissing, Converter={StaticResource BoolVis}}" />
-                                    <TextBlock Text="{Binding AdminText}" Margin="0,10,0,0" />
+                                    <TextBlock Text="{Binding AdminText}" Margin="0,10,0,0" Visibility="{Binding IsNotStore, Converter={StaticResource BoolVis}}" />
                                     <Button Style="{StaticResource PillButton}" Content="以系統管理員身分重新啟動" Margin="0,6,0,0"
                                             HorizontalAlignment="Left" Click="RestartAdmin_Click"
-                                            Visibility="{Binding IsNotAdmin, Converter={StaticResource BoolVis}}" />
+                                            Visibility="{Binding ShowRestartAdmin, Converter={StaticResource BoolVis}}" />
                                     <CheckBox Style="{StaticResource Check}" x:Name="ElevatedTaskBox" Margin="0,10,0,0"
+                                              Visibility="{Binding IsNotStore, Converter={StaticResource BoolVis}}"
                                               Content="以後自動用系統管理員身分啟動（只需同意一次）"
                                               IsChecked="{Binding ElevatedTask, Mode=OneWay}" Click="ElevatedTask_Click" />
                                     <TextBlock Text="{Binding SetupStatus}" Style="{StaticResource Dim}" Foreground="{StaticResource Warn}" />
                                     <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,0"
-                                               Text="如果你已經開著 LibreHardwareMonitor 或 Core Temp，小工具會直接使用它們的 CPU 溫度，不需要上面的步驟。" />
+                                               Text="{x:Static local:StoreEdition.CpuTempOtherTools}" />
                                     <Button Style="{StaticResource GhostButton}" Content="感測器診斷（產生報告）" Margin="0,8,0,0"
                                             HorizontalAlignment="Left" Click="SensorReport_Click" />
 
@@ -417,7 +421,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Button Style="{StaticResource GhostButton}" Content="啟用 CPU 溫度…" Margin="0,12,0,0"
+                                    <Button Style="{StaticResource GhostButton}" Content="{x:Static local:StoreEdition.CpuTempButton}" Margin="0,12,0,0"
                                             HorizontalAlignment="Left" Click="OpenSettings_Click"
                                             Visibility="{Binding CpuTempMissing, Converter={StaticResource BoolVis}}" />
                                     <TextBlock Text="{Binding SensorError}" Style="{StaticResource Dim}" Foreground="{StaticResource Warn}" Margin="0,8,0,0"

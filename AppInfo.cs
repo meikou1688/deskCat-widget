@@ -6,7 +6,8 @@ public record ThirdParty(string Name, string License, string Note);
 /// <summary>產品名稱、版權宣告、改版歷程與第三方元件聲明。要修改這些文字只需要改這個檔案。</summary>
 public static class AppInfo
 {
-    public const string Name = "桌面小工具";
+    /// <summary>Microsoft Store 版用商店上保留的名稱；GitHub 版維持原名。</summary>
+    public static string Name => StoreEdition.IsStore ? StoreEdition.StoreName : "桌面小工具";
     public const string Owner = "Meikou Live Studio";
     public const string Copyright = "© 2026 Meikou Live Studio. All rights reserved.";
 
@@ -17,6 +18,13 @@ public static class AppInfo
 
     public static ChangeEntry[] Changes { get; } =
     {
+        new("1.0.0", "2027-01-01", new[]
+        {
+            "新增 Microsoft Store 版：由 Microsoft Store 安裝與自動更新，開機啟動改用 Windows 的「啟動應用程式」設定。",
+            "Microsoft Store 版依商店規定不下載驅動程式、不以系統管理員身分執行；有開著 LibreHardwareMonitor 或 Core Temp 時一樣會顯示 CPU 溫度。從 GitHub 下載的版本功能不變。",
+            "Microsoft Store 版的新聞區塊預設關閉，可以到設定的「顯示的區塊」開啟並選擇來源。",
+            "新增隱私權政策，說明頁可以直接開啟。",
+        }),
         new("0.7.0", "2026-12-31", new[]
         {
             "硬體區塊加上網路上傳與下載速度、各顆硬碟的剩餘空間。",

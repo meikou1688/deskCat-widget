@@ -121,7 +121,8 @@ public class AppSettings : Observable
     public int FocusMinutes { get => _focusMinutes; set => Set(ref _focusMinutes, Math.Clamp(value, 1, 180)); }
     public int BreakMinutes { get => _breakMinutes; set => Set(ref _breakMinutes, Math.Clamp(value, 1, 60)); }
     // 「資訊」區塊
-    private bool _showWorld = true, _showMarket = true, _showNews = true;
+    // 商店版預設不開新聞區塊，由使用者自己到設定開啟並選來源
+    private bool _showWorld = true, _showMarket = true, _showNews = !StoreEdition.IsStore;
     private string _fxCodes = "USD, JPY, EUR, CNY", _stockCodes = "2330, 0050", _newsFeed = "https://feeds.feedburner.com/rsscna/intworld";
     public bool ShowWorld { get => _showWorld; set => Set(ref _showWorld, value); }
     public bool ShowMarket { get => _showMarket; set => Set(ref _showMarket, value); }

@@ -36,7 +36,7 @@ public partial class App : Application
         // 由設定頁以系統管理員身分叫起來，只為了移除排程工作
         if (e.Args.Contains("--remove-task"))
         {
-            if (admin) Elevation.DeleteTask();
+            if (admin && !StoreEdition.IsStore) Elevation.DeleteTask();
             Shutdown();
             return;
         }
@@ -49,7 +49,8 @@ public partial class App : Application
         }
 
         // 使用者同意過「自動用系統管理員身分啟動」：把啟動交給排程工作
-        if (e.Args.Contains("--install-task") && admin)
+        if (StoreEdition.IsStore) { }
+        else if (e.Args.Contains("--install-task") && admin)
         {
             bool atLogon = DeskWidget.MainWindow.RunKeyExists();
             if (Elevation.CreateTask(atLogon) && atLogon) DeskWidget.MainWindow.SetRunKey(false);

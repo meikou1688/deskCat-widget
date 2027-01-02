@@ -18,7 +18,9 @@ public static class LocationService
         {
             var access = await Geolocator.RequestAccessAsync();
             if (access != GeolocationAccessStatus.Allowed)
-                return new(false, 0, 0, "", "Windows 沒有允許取得位置。請到 Windows 的「設定 > 隱私權與安全性 > 位置」，打開「定位服務」和「讓傳統型應用程式存取您的位置」，再按一次。");
+                return new(false, 0, 0, "", StoreEdition.IsStore
+                    ? "Windows 沒有允許取得位置。請到 Windows 的「設定 > 隱私權與安全性 > 位置」，打開「定位服務」並允許飯糰桌面小工具存取位置，再按一次。"
+                    : "Windows 沒有允許取得位置。請到 Windows 的「設定 > 隱私權與安全性 > 位置」，打開「定位服務」和「讓傳統型應用程式存取您的位置」，再按一次。");
 
             var locator = new Geolocator { DesiredAccuracyInMeters = 3000 };
             var pos = await locator.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(20));

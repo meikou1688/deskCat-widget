@@ -12,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DeskWidget</AssemblyName>
     <RootNamespace>DeskWidget</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>1.0.0</Version>
     <Product>桌面小工具</Product>
     <AssemblyTitle>桌面小工具</AssemblyTitle>
     <Company>Meikou Live Studio</Company>
@@ -38,5 +38,7 @@
     <Resource Include="Assets\meow1.wav" />
     <Resource Include="Assets\meow2.wav" />
     <Compile Remove="installer\**" />
+    <Compile Remove="store\**" />
+    <Compile Remove="out\**" />
   </ItemGroup>
 </Project>
