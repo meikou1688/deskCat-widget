@@ -18,6 +18,10 @@ public static class AppInfo
 
     public static ChangeEntry[] Changes { get; } =
     {
+        new("1.0.1", "2027-01-03", new[]
+        {
+            "修正 1.0.0 安裝程式的中文變成亂碼的問題，並清除 1.0.0 留下的亂碼名稱捷徑。小工具本身沒有變更。",
+        }),
         new("1.0.0", "2027-01-01", new[]
         {
             "新增 Microsoft Store 版：由 Microsoft Store 安裝與自動更新，開機啟動改用 Windows 的「啟動應用程式」設定。",
