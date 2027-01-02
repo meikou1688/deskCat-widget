@@ -1,12 +1,15 @@
-Unicode true
+﻿Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 
 !define APPNAME "桌面小工具"
 !define APPID "DeskWidget"
+; 1.0.0 的安裝程式把這份腳本當成 Windows-1252 讀取，捷徑名稱因此變成亂碼。
+; 這是當時寫進去的亂碼名稱，用來在安裝與移除時清掉舊捷徑。
+!define BADNAME "${U+00E6}${U+00A1}${U+0152}${U+00E9}${U+009D}${U+00A2}${U+00E5}${U+00B0}${U+008F}${U+00E5}${U+00B7}${U+00A5}${U+00E5}${U+2026}${U+00B7}"
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "1.0.1"
 !endif
 !define PUBLISHER "Meikou Live Studio"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}"
@@ -61,6 +64,8 @@ Section "${APPNAME}（必要）" SecMain
   File /r "${PUBLISH}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
+  Delete "$SMPROGRAMS\${BADNAME}.lnk"
+  Delete "$DESKTOP\${BADNAME}.lnk"
   CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\DeskWidget.exe"
 
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME}"
@@ -108,6 +113,8 @@ Section "Uninstall"
   DeleteRegValue HKCU "${RUNKEY}" "${APPID}"
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
   Delete "$DESKTOP\${APPNAME}.lnk"
+  Delete "$SMPROGRAMS\${BADNAME}.lnk"
+  Delete "$DESKTOP\${BADNAME}.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
 
